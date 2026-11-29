@@ -43,6 +43,12 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
 
                 foreach (var onlineBestelling in onlineBestellingen)
                 {
+                    if (onlineBestelling.PaymentStatus == "Cancelled")
+                    {
+                        _logger.LogDebug("Skipping online bestelling with Cancelled payment status: Id={Id}, Naam={Naam}", onlineBestelling.Id, onlineBestelling.Naam);
+                        continue; // Skip cancelled orders
+                    }
+
                     if (await IsAlreadyImported(dbContext, onlineBestelling.Id, scoutsjaar.Id))
                     {
                         continue; // Already imported

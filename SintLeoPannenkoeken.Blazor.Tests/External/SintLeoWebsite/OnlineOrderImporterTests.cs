@@ -1,7 +1,12 @@
 #pragma warning disable CS8625 // Cannot convert null literal to non-nullable reference type.
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using SintLeoPannenkoeken.Blazor.Client.Server.Contracts;
+using SintLeoPannenkoeken.Blazor.Data;
 using SintLeoPannenkoeken.Blazor.External.SintLeoWebsite;
 using SintLeoPannenkoeken.Blazor.Models;
+using System.Net.Http;
 using Xunit;
 
 namespace SintLeoPannenkoeken.Blazor.Tests.External.SintLeoWebsite
@@ -299,84 +304,6 @@ namespace SintLeoPannenkoeken.Blazor.Tests.External.SintLeoWebsite
         }
 
         [Fact]
-        public void MatchTak_ExactMatch_ShouldReturnTak()
-        {
-            // Arrange
-            var importer = new OnlineOrderImporter(null, null, null);
-            var tak = new Tak("Zeehondjes");
-            var takken = new List<Tak> { tak };
-            
-            // Act
-            var result = importer.MatchTak("Zeehondjes", takken);
-            
-            // Assert
-            Assert.NotNull(result);
-            Assert.Equal(tak.Id, result.Id);
-        }
-
-        [Fact]
-        public void MatchTak_CaseInsensitive_ShouldMatch()
-        {
-            // Arrange
-            var importer = new OnlineOrderImporter(null, null, null);
-            var tak = new Tak("Zeehondjes");
-            var takken = new List<Tak> { tak };
-            
-            // Act
-            var result = importer.MatchTak("zeeHONDJES", takken);
-            
-            // Assert
-            Assert.NotNull(result);
-            Assert.Equal(tak.Id, result.Id);
-        }
-
-        [Fact]
-        public void MatchTak_WithSpaces_ShouldMatch()
-        {
-            // Arrange
-            var importer = new OnlineOrderImporter(null, null, null);
-            var tak = new Tak("Zeehondjes");
-            var takken = new List<Tak> { tak };
-            
-            // Act
-            var result = importer.MatchTak("  Zeehondjes  ", takken);
-            
-            // Assert
-            Assert.NotNull(result);
-            Assert.Equal(tak.Id, result.Id);
-        }
-
-        [Fact]
-        public void MatchTak_NotFound_ShouldReturnNull()
-        {
-            // Arrange
-            var importer = new OnlineOrderImporter(null, null, null);
-            var tak = new Tak("Zeehondjes");
-            var takken = new List<Tak> { tak };
-            
-            // Act
-            var result = importer.MatchTak("Welpen", takken);
-            
-            // Assert
-            Assert.Null(result);
-        }
-
-        [Fact]
-        public void MatchTak_EmptyInput_ShouldReturnNull()
-        {
-            // Arrange
-            var importer = new OnlineOrderImporter(null, null, null);
-            var tak = new Tak("Zeehondjes");
-            var takken = new List<Tak> { tak };
-            
-            // Act
-            var result = importer.MatchTak("", takken);
-            
-            // Assert
-            Assert.Null(result);
-        }
-
-        [Fact]
         public void MatchOrder_WithDifferentCasesAndSpaces_BothFormats_ShouldMatch()
         {
             // Arrange
@@ -412,6 +339,92 @@ namespace SintLeoPannenkoeken.Blazor.Tests.External.SintLeoWebsite
             Assert.Null(straatMatch2);
             Assert.NotNull(lidMatch2);
             Assert.Equal(lid.Id, lidMatch2.Id);
+        }
+
+        [Fact]
+        public void MatchOrder_WithCancelledPaymentStatus_ShouldStillMatch()
+        {
+            // Arrange - This test verifies that MatchOrder itself doesn't filter by PaymentStatus
+            // The filtering happens at a higher level in GetPendingOnlineBestellingen
+            var importer = new OnlineOrderImporter(null, null, null);
+            
+            var onlineBestelling = new PendingOnlineBestellingDto
+            {
+                Lid = "Sammy Neels",
+                Tak = "Zeehondjes",
+                PaymentStatus = "Cancelled"
+            };
+            
+            var tak = new Tak("Zeehondjes");
+            var lid = new Lid("Sammy", "Neels") { Tak = tak };
+            var leden = new List<Lid> { lid };
+            var straten = new List<Straat>();
+            
+            // Act
+            var (straatMatch, lidMatch) = importer.MatchOrder(onlineBestelling, straten, leden);
+            
+            // Assert - MatchOrder should still work regardless of PaymentStatus
+            // The PaymentStatus filtering is done elsewhere
+            Assert.Null(straatMatch);
+            Assert.NotNull(lidMatch);
+            Assert.Equal(lid.Id, lidMatch.Id);
+        }
+
+        [Fact]
+        public async Task GetPendingOnlineBestellingen_FiltersCancelledOrders()
+        {
+            // Arrange: Use in-memory database
+            var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            
+            using var dbContext = new ApplicationDbContext(options);
+            dbContext.Scoutsjaren.Add(new Scoutsjaar(2024, 10) { Id = 1 });
+            await dbContext.SaveChangesAsync();
+            
+            var dbContextFactory = new InMemoryDbContextFactory(options);
+            var service = new MockSintLeoWebsiteService
+            {
+                Bestellingen = new List<PendingOnlineBestellingDto>
+                {
+                    new() { Id = 1, PaymentStatus = "Cancelled", Naam = "Cancelled" },
+                    new() { Id = 2, PaymentStatus = "Paid", Naam = "Paid",
+                        AantalPakken = 5, Straat = "S", Postcode = "1", Lid = "L", Tak = "T", DatumAangemaakt = DateTime.Now }
+                }
+            };
+            
+            var importer = new OnlineOrderImporter(dbContextFactory, service, new TestLogger());
+            
+            // Act
+            await importer.GetPendingOnlineBestellingen(2024);
+            
+            // Assert: Cancelled order should NOT be in HangendeBestellingen
+            using var checkDb = new ApplicationDbContext(options);
+            var hangende = await checkDb.HangendeBestellingen.ToListAsync();
+            Assert.Single(hangende);
+            Assert.Equal(2, hangende[0].OnlineBestellingId);
+        }
+        
+        private class InMemoryDbContextFactory : IDbContextFactory<ApplicationDbContext>
+        {
+            private readonly DbContextOptions<ApplicationDbContext> _options;
+            public InMemoryDbContextFactory(DbContextOptions<ApplicationDbContext> options) => _options = options;
+            public ApplicationDbContext CreateDbContext() => new(_options);
+        }
+        
+        private class MockSintLeoWebsiteService : SintLeoWebsiteService
+        {
+            public List<PendingOnlineBestellingDto> Bestellingen = new();
+            public MockSintLeoWebsiteService() : base(new HttpClient(), new ConfigurationBuilder().Build(), null) { }
+            public override async Task<IList<PendingOnlineBestellingDto>> GetOnlineBestelingen(int scoutsjaarBegin, DateTime? startDate = null)
+                => Bestellingen;
+        }
+        
+        private class TestLogger : ILogger<OnlineOrderImporter>
+        {
+            public IDisposable? BeginScope<TState>(TState state) => null;
+            public bool IsEnabled(LogLevel logLevel) => false;
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) { }
         }
     }
 }

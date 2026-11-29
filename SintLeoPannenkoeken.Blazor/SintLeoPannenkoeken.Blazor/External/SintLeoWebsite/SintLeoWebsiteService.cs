@@ -19,7 +19,7 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
             _logger = logger;
         }
 
-        public async Task<IList<PendingOnlineBestellingDto>> GetOnlineBestelingen(int scoutsjaarBegin, DateTime? startDate = null)
+        public virtual async Task<IList<PendingOnlineBestellingDto>> GetOnlineBestelingen(int scoutsjaarBegin, DateTime? startDate = null)
         {
             var allEntries = new List<PendingOnlineBestellingDto>();
             int page = 1;
@@ -376,6 +376,7 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                     Levering = GetFieldValue(entry, "17"),
                     Betaald = entry.PaymentStatus == "Paid" || entry.PaymentStatus == "Processing",
                     Geleverd = entry.IsFulfilled == "1",
+                    PaymentStatus = entry.PaymentStatus,
                     RawData = System.Text.Json.JsonSerializer.Serialize(entry)
                 };
 
