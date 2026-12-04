@@ -51,7 +51,9 @@
         <PropertyColumn T="BestellingDto" TProperty="string" Property="x => x.Opmerkingen" Title="Opmerkingen" />
         <PropertyColumn T="BestellingDto" TProperty="bool" Property="x => x.Betaald" Title="Betaald">
             <CellTemplate>
-                <BooleanIcon T="BestellingDto" Value="@context.Item.Betaald" OnClick="() => ToggleBetaald(context.Item)" />
+                <BooleanIcon T="BestellingDto" Value="@context.Item.Betaald" 
+                             OnClick="() => ToggleBetaald(context.Item)" 
+                             IsLoading="@(_loadingBestellingId == context.Item.Id)" />
             </CellTemplate>
         </PropertyColumn>
         <PropertyColumn T="BestellingDto" TProperty="bool" Property="x => x.Geleverd" Title="Geleverd">
@@ -173,11 +175,28 @@
         await _serverData.DeleteBestelling(item.Id);
     }
 
+    private int _loadingBestellingId = 0;
+
     private async Task ToggleBetaald(BestellingDto bestelling)
     {
-        var newBetaaldValue = !bestelling.Betaald;
-        await _serverData.UpdateBetaald(bestelling.Id, newBetaaldValue);
-        bestelling.Betaald = newBetaaldValue;
+        _loadingBestellingId = bestelling.Id;
+        StateHasChanged();
+
+        try
+        {
+            var newBetaaldValue = !bestelling.Betaald;
+            await _serverData.UpdateBetaald(bestelling.Id, newBetaaldValue);
+            bestelling.Betaald = newBetaaldValue;
+        }
+        catch (Exception ex)
+        {
+            _snackbar.Add($"Fout bij het bijwerken van de betaalstatus: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loadingBestellingId = 0;
+            StateHasChanged();
+        }
     }
 
     private string FormatAdres(BestellingDto bestelling)
