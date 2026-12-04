@@ -388,7 +388,9 @@ namespace SintLeoPannenkoeken.Blazor.Tests.External.SintLeoWebsite
                 Bestellingen = new List<PendingOnlineBestellingDto>
                 {
                     new() { Id = 1, PaymentStatus = "Cancelled", Naam = "Cancelled" },
-                    new() { Id = 2, PaymentStatus = "Paid", Naam = "Paid",
+                    new() { Id = 2, PaymentStatus = "Failed", Naam = "Failed" },
+                    new() { Id = 3, PaymentStatus = "Expired", Naam = "Expired" },
+                    new() { Id = 4, PaymentStatus = "Paid", Naam = "Paid",
                         AantalPakken = 5, Straat = "S", Postcode = "1", Lid = "L", Tak = "T", DatumAangemaakt = DateTime.Now }
                 }
             };
@@ -398,11 +400,71 @@ namespace SintLeoPannenkoeken.Blazor.Tests.External.SintLeoWebsite
             // Act
             await importer.GetPendingOnlineBestellingen(2024);
             
-            // Assert: Cancelled order should NOT be in HangendeBestellingen
+            // Assert: Cancelled, Failed, and Expired orders should NOT be in HangendeBestellingen
             using var checkDb = new ApplicationDbContext(options);
             var hangende = await checkDb.HangendeBestellingen.ToListAsync();
             Assert.Single(hangende);
-            Assert.Equal(2, hangende[0].OnlineBestellingId);
+            Assert.Equal(4, hangende[0].OnlineBestellingId);
+        }
+        
+        [Fact]
+        public async Task SaveMatchedBestelling_Overschrijving_MarksAsNotPaid()
+        {
+            // Arrange: Use in-memory database
+            var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            
+            using var dbContext = new ApplicationDbContext(options);
+            var tak = new Tak("Zeehondjes") { Id = 1, Afkorting = "ZH" };
+            var lid = new Lid("Sammy", "Neels") { Id = 1, Tak = tak };
+            var straat = new Straat("Kerkstraat", "Assebroek") { Id = 1, PostNummer = 8310 };
+            dbContext.Takken.Add(tak);
+            dbContext.Leden.Add(lid);
+            dbContext.Straten.Add(straat);
+            dbContext.Scoutsjaren.Add(new Scoutsjaar(2024, 10) { Id = 1 });
+            await dbContext.SaveChangesAsync();
+            
+            var dbContextFactory = new InMemoryDbContextFactory(options);
+            
+            var service = new MockSintLeoWebsiteService
+            {
+                Bestellingen = new List<PendingOnlineBestellingDto>
+                {
+                    new()
+                    {
+                        Id = 1,
+                        Naam = "Sammy Neels",
+                        AantalPakken = 5,
+                        Telefoon = "0123456789",
+                        Opmerkingen = "Test",
+                        Betaald = true, // This is true from PaymentStatus
+                        Geleverd = false,
+                        Straat = "Kerkstraat",
+                        Postcode = "8310",
+                        Nummer = "1",
+                        Bus = "",
+                        Lid = "Sammy Neels",
+                        Tak = "Zeehondjes",
+                        Levering = "Afhalen",
+                        DatumAangemaakt = DateTime.Now,
+                        PaymentStatus = "Paid",
+                        PaymentMethod = "overschrijving" // Bank transfer should mark as not paid
+                    }
+                }
+            };
+            
+            var importer = new OnlineOrderImporter(dbContextFactory, service, new TestLogger());
+            
+            // Act
+            await importer.GetPendingOnlineBestellingen(2024);
+            
+            // Assert: The bestelling should be created with Betaald = false because of overschrijving
+            using var checkDb = new ApplicationDbContext(options);
+            var bestelling = await checkDb.Bestellingen.FirstOrDefaultAsync();
+            Assert.NotNull(bestelling);
+            Assert.Equal(1, bestelling.OnlineBestellingId);
+            Assert.False(bestelling.Betaald); // Should be false for overschrijving
         }
         
         private class InMemoryDbContextFactory : IDbContextFactory<ApplicationDbContext>

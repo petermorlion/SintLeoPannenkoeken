@@ -14,6 +14,7 @@ namespace SintLeoPannenkoeken.Blazor.Client.Server.Contracts
         public bool Betaald { get; set; }
         public bool Geleverd { get; set; }
         public string PaymentStatus { get; set; } = "";
+        public string PaymentMethod { get; set; } = "";
         
         /// <summary>
         /// Street name from the external system

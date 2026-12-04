@@ -43,10 +43,14 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
 
                 foreach (var onlineBestelling in onlineBestellingen)
                 {
-                    if (onlineBestelling.PaymentStatus == "Cancelled")
+                    // Skip orders with failed, expired, or cancelled payments
+                    if (onlineBestelling.PaymentStatus == "Cancelled" || 
+                        onlineBestelling.PaymentStatus == "Failed" || 
+                        onlineBestelling.PaymentStatus == "Expired")
                     {
-                        _logger.LogDebug("Skipping online bestelling with Cancelled payment status: Id={Id}, Naam={Naam}", onlineBestelling.Id, onlineBestelling.Naam);
-                        continue; // Skip cancelled orders
+                        _logger.LogDebug("Skipping online bestelling with {PaymentStatus} payment status: Id={Id}, Naam={Naam}", 
+                            onlineBestelling.PaymentStatus, onlineBestelling.Id, onlineBestelling.Naam);
+                        continue; // Skip failed/expired/cancelled orders
                     }
 
                     if (await IsAlreadyImported(dbContext, onlineBestelling.Id, scoutsjaar.Id))
@@ -81,12 +85,18 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
         {
             var takId = await GetTakIdForLid(dbContext, lidId);
             
+            // Handle overschrijving (bank transfer) - mark as not paid initially
+            // since we need to manually verify the bank transfer
+            var betaald = onlineBestelling.PaymentMethod?.Equals("overschrijving", StringComparison.OrdinalIgnoreCase) == true
+                ? false
+                : onlineBestelling.Betaald;
+            
             var bestelling = new Bestelling(onlineBestelling.Naam, onlineBestelling.AantalPakken)
             {
                 OnlineBestellingId = onlineBestelling.Id,
                 Telefoon = onlineBestelling.Telefoon ?? "",
                 Opmerkingen = onlineBestelling.Opmerkingen ?? "",
-                Betaald = onlineBestelling.Betaald,
+                Betaald = betaald,
                 Geleverd = onlineBestelling.Geleverd,
                 LidId = lidId,
                 StraatId = straatId,
@@ -182,6 +192,8 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                 Opmerkingen = onlineBestelling.Opmerkingen,
                 Betaald = onlineBestelling.Betaald,
                 Geleverd = onlineBestelling.Geleverd,
+                PaymentStatus = onlineBestelling.PaymentStatus,
+                PaymentMethod = onlineBestelling.PaymentMethod,
                 Straat = onlineBestelling.Straat,
                 Nummer = onlineBestelling.Nummer,
                 Bus = onlineBestelling.Bus,
@@ -257,6 +269,8 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                 Opmerkingen = h.Opmerkingen,
                 Betaald = h.Betaald,
                 Geleverd = h.Geleverd,
+                PaymentStatus = h.PaymentStatus,
+                PaymentMethod = h.PaymentMethod,
                 Straat = h.Straat,
                 Nummer = h.Nummer,
                 Bus = h.Bus,

@@ -374,9 +374,10 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                     Tak = GetFieldValue(entry, "33"),
                     Opmerkingen = GetFieldValue(entry, "35"),
                     Levering = GetFieldValue(entry, "17"),
-                    Betaald = entry.PaymentStatus == "Paid" || entry.PaymentStatus == "Processing",
+                    Betaald = entry.PaymentStatus == "Paid" || entry.PaymentStatus == "Processing" || entry.PaymentStatus == "Completed",
                     Geleverd = entry.IsFulfilled == "1",
                     PaymentStatus = entry.PaymentStatus,
+                    PaymentMethod = entry.PaymentMethod,
                     RawData = System.Text.Json.JsonSerializer.Serialize(entry)
                 };
 
