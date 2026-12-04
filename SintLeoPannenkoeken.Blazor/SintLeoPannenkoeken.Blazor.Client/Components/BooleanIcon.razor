@@ -3,17 +3,27 @@
 
 @typeparam T
 
-@if (@Value)
-{
-    <MudIcon Icon="@Icons.Material.Filled.Check" Color="Color.Success" />
-}
-else
-{
-    <MudIcon Icon="@Icons.Material.Filled.Close" Color="Color.Error" />
-}
+<MudIconButton Icon="@GetIcon()"
+               Color="@GetColor()"
+               OnClick="@OnClick"
+               Size="Size.Small"
+               Variant="Variant.Text" />
 
 @code {
     [Parameter]
     [EditorRequired]
     public bool Value { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    private string GetIcon()
+    {
+        return Value ? Icons.Material.Filled.Check : Icons.Material.Filled.Close;
+    }
+
+    private Color GetColor()
+    {
+        return Value ? Color.Success : Color.Error;
+    }
 }

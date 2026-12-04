@@ -34,6 +34,7 @@ namespace SintLeoPannenkoeken.Blazor.Client.Server
         Task UpdateBestelling(UpdateBestellingDto bestelling);
         Task DeleteBestelling(int bestellingId);
         Task UpdateGeleverd(int bestellingId, bool gelevered);
+        Task UpdateBetaald(int bestellingId, bool betaald);
 
 
 

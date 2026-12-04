@@ -59,6 +59,15 @@ namespace SintLeoPannenkoeken.Blazor.Controllers
             return NoContent();
         }
 
+        [HttpPut]
+        [Route("{bestellingId:int}/betaald")]
+        public async Task<IActionResult> Betaald(int bestellingId, [FromBody] BestellingBetaaldDto dto)
+        {
+            await _serverData.UpdateBetaald(bestellingId, dto.Betaald);
+
+            return NoContent();
+        }
+
         [HttpGet()]
         [Route("{scoutsjaar:int}/importdata")]
         public async Task<IActionResult> ImportData(int scoutsjaar)

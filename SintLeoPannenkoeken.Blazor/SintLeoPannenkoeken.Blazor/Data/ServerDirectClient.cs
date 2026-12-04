@@ -958,6 +958,21 @@ namespace SintLeoPannenkoeken.Blazor.Data
             }
         }
 
+        public async Task UpdateBetaald(int bestellingId, bool betaald)
+        {
+            using (var dbContext = _dbContextFactory.CreateDbContext())
+            {
+                var bestelling = await dbContext.Bestellingen.SingleOrDefaultAsync(b => b.Id == bestellingId);
+                if (bestelling == null)
+                {
+                    return;
+                }
+
+                bestelling.Betaald = betaald;
+                await dbContext.SaveChangesAsync();
+            }
+        }
+
         public async Task<ChauffeurRondeDetailsDto> GetChauffeurRondeDetails(int scoutsjaarBegin, int chauffeurId)
         {
             using (var dbContext = _dbContextFactory.CreateDbContext())
