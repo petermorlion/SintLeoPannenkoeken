@@ -53,12 +53,14 @@
             <CellTemplate>
                 <BooleanIcon T="BestellingDto" Value="@context.Item.Betaald" 
                              OnClick="() => ToggleBetaald(context.Item)" 
-                             IsLoading="@(_loadingBestellingId == context.Item.Id)" />
+                             IsLoading="@IsLoadingBetaald(context.Item.Id)" />
             </CellTemplate>
         </PropertyColumn>
         <PropertyColumn T="BestellingDto" TProperty="bool" Property="x => x.Geleverd" Title="Geleverd">
             <CellTemplate>
-                <BooleanIcon T="BestellingDto" Value="@context.Item.Geleverd" />
+                <BooleanIcon T="BestellingDto" Value="@context.Item.Geleverd" 
+                             OnClick="() => ToggleGeleverd(context.Item)" 
+                             IsLoading="@IsLoadingGeleverd(context.Item.Id)" />
             </CellTemplate>
         </PropertyColumn>
         <PropertyColumn T="BestellingDto" TProperty="string" Property="x => x.LidNaam" Title="Lid" />
@@ -175,11 +177,12 @@
         await _serverData.DeleteBestelling(item.Id);
     }
 
-    private int _loadingBestellingId = 0;
+    private readonly HashSet<string> _loadingKeys = new();
 
     private async Task ToggleBetaald(BestellingDto bestelling)
     {
-        _loadingBestellingId = bestelling.Id;
+        var key = $"{bestelling.Id}-Betaald";
+        _loadingKeys.Add(key);
         StateHasChanged();
 
         try
@@ -194,10 +197,36 @@
         }
         finally
         {
-            _loadingBestellingId = 0;
+            _loadingKeys.Remove(key);
             StateHasChanged();
         }
     }
+
+    private async Task ToggleGeleverd(BestellingDto bestelling)
+    {
+        var key = $"{bestelling.Id}-Geleverd";
+        _loadingKeys.Add(key);
+        StateHasChanged();
+
+        try
+        {
+            var newGeleverdValue = !bestelling.Geleverd;
+            await _serverData.UpdateGeleverd(bestelling.Id, newGeleverdValue);
+            bestelling.Geleverd = newGeleverdValue;
+        }
+        catch (Exception ex)
+        {
+            _snackbar.Add($"Fout bij het bijwerken van de geleverd status: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loadingKeys.Remove(key);
+            StateHasChanged();
+        }
+    }
+
+    private bool IsLoadingBetaald(int bestellingId) => _loadingKeys.Contains($"{bestellingId}-Betaald");
+    private bool IsLoadingGeleverd(int bestellingId) => _loadingKeys.Contains($"{bestellingId}-Geleverd");
 
     private string FormatAdres(BestellingDto bestelling)
     {
