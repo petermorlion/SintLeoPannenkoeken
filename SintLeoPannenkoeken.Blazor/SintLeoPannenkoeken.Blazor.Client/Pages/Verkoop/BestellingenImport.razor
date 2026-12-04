@@ -53,7 +53,7 @@
             <MudStack Row="true" Spacing="4" Class="mb-8 flex-wrap" Style="gap: 16px;">
                 @foreach (var bestelling in _hangendeBestellingen)
                 {
-                    <MudCard Class="@($"pending-order-card pa-4 {GetCardClass(bestelling)}")" Style="width: 100%;" Elevation="5">
+                    <MudCard Class="@($"pending-order-card {GetCardClass(bestelling)}")" Style="width: 100%;" Elevation="5">
                         <MudCardHeader>
                             <CardHeaderContent>
                                 <MudText Typo="Typo.h6">#@bestelling.OnlineBestellingId @bestelling.Naam</MudText>
