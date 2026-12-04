@@ -398,6 +398,14 @@ namespace SintLeoPannenkoeken.Blazor.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PaymentStatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Postcode")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
