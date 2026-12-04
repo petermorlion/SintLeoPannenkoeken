@@ -55,7 +55,8 @@
 
         return Leden.Where(x =>
             x.Achternaam.Contains(input, StringComparison.InvariantCultureIgnoreCase)
-            || x.Voornaam.Contains(input, StringComparison.InvariantCultureIgnoreCase));
+            || x.Voornaam.Contains(input, StringComparison.InvariantCultureIgnoreCase)
+            || x.TakNaam.Contains(input, StringComparison.InvariantCultureIgnoreCase));
     }
 
     private Func<LidDto?, string> _lidConverter = lid =>
