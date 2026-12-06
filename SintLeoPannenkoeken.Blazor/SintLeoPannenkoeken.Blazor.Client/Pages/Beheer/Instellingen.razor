@@ -15,9 +15,14 @@
             </MudCardHeader>
             <MudCardContent>
                 <MudGrid>
-                    <MudItem xs="12" sm="12" md="12">
+                    <MudItem xs="12" sm="12" md="12" Class="mb-4">
                         <MudText Typo="Typo.subtitle1" Class="mb-2">Aanduiding basis in straten</MudText>
                         <StraatAutocomplete @bind-Value="_selectedStraat" Label="Selecteer straat" Straten="_straten" />
+                    </MudItem>
+                    
+                    <MudItem xs="12" sm="12" md="12" Class="mb-4">
+                        <MudText Typo="Typo.subtitle1" Class="mb-2">Lid bij importeren online bestelling zonder lid</MudText>
+                        <LidAutocomplete @bind-Value="_selectedLid" Label="Selecteer lid" Leden="_leden" />
                     </MudItem>
                 </MudGrid>
             </MudCardContent>
@@ -44,9 +49,12 @@
 
 @code {
     private StraatDto? _selectedStraat;
+    private LidDto? _selectedLid;
     private IList<StraatDto> _straten = new List<StraatDto>();
+    private IList<LidDto> _leden = new List<LidDto>();
     private bool _isSaving = false;
     private const string BasisStraatInstellingKey = "AanduidingBasisInStraten";
+    private const string OnlineBestellingGeenLidInstellingKey = "OnlineBestelling_GeenLid";
 
     [Inject]
     private IServerData _serverData { get; set; } = default!;
@@ -62,12 +70,22 @@
     private async Task LoadData()
     {
         _straten = await _serverData.GetStraten();
+        _leden = (await _serverData.GetLeden()).OrderBy(l => l.Achternaam).ThenBy(l => l.Voornaam).ToList();
+        
         var instellingen = await _serverData.GetInstellingen();
         
+        // Load basis straat instelling
         var basisStraatInstelling = instellingen.FirstOrDefault(i => i.Key == BasisStraatInstellingKey);
         if (basisStraatInstelling != null && int.TryParse(basisStraatInstelling.Value, out var straatId))
         {
             _selectedStraat = _straten.FirstOrDefault(s => s.Id == straatId);
+        }
+        
+        // Load online bestelling geen lid instelling
+        var onlineBestellingGeenLidInstelling = instellingen.FirstOrDefault(i => i.Key == OnlineBestellingGeenLidInstellingKey);
+        if (onlineBestellingGeenLidInstelling != null && int.TryParse(onlineBestellingGeenLidInstelling.Value, out var lidId))
+        {
+            _selectedLid = _leden.FirstOrDefault(l => l.Id == lidId);
         }
     }
 
@@ -79,16 +97,27 @@
         try
         {
             var instellingen = await _serverData.GetInstellingen();
-            var existingInstelling = instellingen.FirstOrDefault(i => i.Key == BasisStraatInstellingKey);
-
-            var instellingDto = new InstellingDto
+            
+            // Save basis straat instelling
+            var basisStraatInstelling = instellingen.FirstOrDefault(i => i.Key == BasisStraatInstellingKey);
+            var basisStraatDto = new InstellingDto
             {
-                Id = existingInstelling?.Id ?? 0,
+                Id = basisStraatInstelling?.Id ?? 0,
                 Key = BasisStraatInstellingKey,
                 Value = _selectedStraat?.Id.ToString() ?? ""
             };
-
-            await _serverData.UpdateInstelling(instellingDto);
+            await _serverData.UpdateInstelling(basisStraatDto);
+            
+            // Save online bestelling geen lid instelling
+            var onlineBestellingGeenLidInstelling = instellingen.FirstOrDefault(i => i.Key == OnlineBestellingGeenLidInstellingKey);
+            var onlineBestellingGeenLidDto = new InstellingDto
+            {
+                Id = onlineBestellingGeenLidInstelling?.Id ?? 0,
+                Key = OnlineBestellingGeenLidInstellingKey,
+                Value = _selectedLid?.Id.ToString() ?? ""
+            };
+            await _serverData.UpdateInstelling(onlineBestellingGeenLidDto);
+            
             Snackbar.Add("Instellingen succesvol opgeslagen!", Severity.Success);
         }
         catch (Exception ex)

@@ -37,6 +37,16 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                 // Load reference data once
                 var straten = await dbContext.Straten.ToListAsync();
                 var leden = await dbContext.Leden.Include(l => l.Tak).ToListAsync();
+                
+                // Load default lid for online bestellings without lid
+                var defaultLidInstelling = await dbContext.Instellingen
+                    .FirstOrDefaultAsync(i => i.Key == "OnlineBestelling_GeenLid");
+                int? defaultLidId = null;
+                if (defaultLidInstelling != null && int.TryParse(defaultLidInstelling.Value, out var lidId))
+                {
+                    defaultLidId = lidId;
+                    _logger.LogDebug("Loaded default lid ID {DefaultLidId} for online bestellings without lid", defaultLidId);
+                }
 
                 var hangendeBestellingen = new List<HangendeBestelling>();
                 int successfullyImportedCount = 0;
@@ -69,8 +79,10 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                     else
                     {
                         // Partial or no match - store in HangendeBestellingen
+                        // If no lid match, use the default lid from settings
+                        var proposedLidId = lidMatch?.Id ?? defaultLidId;
                         var hangendeBestelling = CreateHangendeBestelling(
-                            onlineBestelling, scoutsjaar.Id, straatMatch?.Id, lidMatch?.Id);
+                            onlineBestelling, scoutsjaar.Id, straatMatch?.Id, proposedLidId);
                         hangendeBestellingen.Add(hangendeBestelling);
                     }
                 }
