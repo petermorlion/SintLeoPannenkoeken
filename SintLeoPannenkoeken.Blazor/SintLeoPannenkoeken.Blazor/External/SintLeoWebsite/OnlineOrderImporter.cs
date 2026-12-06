@@ -38,14 +38,17 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                 var straten = await dbContext.Straten.ToListAsync();
                 var leden = await dbContext.Leden.Include(l => l.Tak).ToListAsync();
                 
-                // Load default lid for online bestellings without lid
+                // Load default lid for online bestellings with empty Lid field
                 var defaultLidInstelling = await dbContext.Instellingen
                     .FirstOrDefaultAsync(i => i.Key == "OnlineBestelling_GeenLid");
-                int? defaultLidId = null;
+                Lid? defaultLid = null;
                 if (defaultLidInstelling != null && int.TryParse(defaultLidInstelling.Value, out var lidId))
                 {
-                    defaultLidId = lidId;
-                    _logger.LogDebug("Loaded default lid ID {DefaultLidId} for online bestellings without lid", defaultLidId);
+                    defaultLid = leden.FirstOrDefault(l => l.Id == lidId);
+                    if (defaultLid != null)
+                    {
+                        _logger.LogDebug("Loaded default lid ID {DefaultLidId} for online bestellings with empty Lid", defaultLid.Id);
+                    }
                 }
 
                 var hangendeBestellingen = new List<HangendeBestelling>();
@@ -68,7 +71,33 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                         continue; // Already imported
                     }
 
-                    var (straatMatch, lidMatch) = MatchOrder(onlineBestelling, straten, leden);
+                    // Check if Lid is empty/whitespace - if so, use the default lid as a match
+                    Lid? lidMatch = null;
+                    Straat? straatMatch = null;
+                    
+                    var lidNaam = onlineBestelling.Lid?.Trim();
+                    
+                    if (string.IsNullOrEmpty(lidNaam))
+                    {
+                        // Empty Lid - use default lid if configured
+                        lidMatch = defaultLid;
+                        if (defaultLid != null)
+                        {
+                            _logger.LogDebug("Online bestelling {Id} has empty Lid, using default lid {DefaultLidId}", 
+                                onlineBestelling.Id, defaultLid.Id);
+                        }
+                        
+                        // Still try to match the street
+                        var straatNaam = onlineBestelling.Straat?.ToLower().Trim() ?? "";
+                        var postcode = onlineBestelling.Postcode?.Trim() ?? "";
+                        straatMatch = straten.FirstOrDefault(s => 
+                            (s.Naam?.ToLower().Trim() ?? "") == straatNaam && s.PostNummer.ToString() == postcode);
+                    }
+                    else
+                    {
+                        // Non-empty Lid - use the normal matching logic
+                        (straatMatch, lidMatch) = MatchOrder(onlineBestelling, straten, leden);
+                    }
 
                     if (straatMatch != null && lidMatch != null)
                     {
@@ -79,8 +108,7 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                     else
                     {
                         // Partial or no match - store in HangendeBestellingen
-                        // If no lid match, use the default lid from settings
-                        var proposedLidId = lidMatch?.Id ?? defaultLidId;
+                        var proposedLidId = lidMatch?.Id;
                         var hangendeBestelling = CreateHangendeBestelling(
                             onlineBestelling, scoutsjaar.Id, straatMatch?.Id, proposedLidId);
                         hangendeBestellingen.Add(hangendeBestelling);
@@ -147,10 +175,17 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                 (s.Naam?.ToLower().Trim() ?? "") == straatNaam && s.PostNummer.ToString() == postcode);
 
             // Try to match member (firstname + lastname or lastname + firstname, lowercase + trimmed + Tak)
+            var lidMatch = MatchLid(onlineBestelling, leden);
+
+            return (straatMatch, lidMatch);
+        }
+        
+        private Lid? MatchLid(PendingOnlineBestellingDto onlineBestelling, List<Lid> leden)
+        {
             var lidNaamParts = onlineBestelling.Lid?.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries) ?? new string[0];
             var takNaam = onlineBestelling.Tak?.ToLower().Trim() ?? "";
 
-            Lid lidMatch = null;
+            Lid? lidMatch = null;
             if (lidNaamParts.Length >= 2)
             {
                 // Try all possible splits for firstname/lastname in both orders
@@ -184,8 +219,9 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                         break;
                 }
             }
-
-            return (straatMatch, lidMatch);
+            
+            // If no match found and Lid is empty, return null (the caller will use defaultLid)
+            return lidMatch;
         }
 
         private HangendeBestelling CreateHangendeBestelling(
