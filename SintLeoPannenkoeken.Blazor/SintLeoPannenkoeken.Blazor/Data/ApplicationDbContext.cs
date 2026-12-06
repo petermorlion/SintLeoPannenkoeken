@@ -17,5 +17,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<StreefCijfer> StreefCijfers { get; set; }
     public DbSet<Bestuurder> Bestuurders { get; set; }
     public DbSet<Ronde> Rondes { get; set; }
+    public DbSet<Instelling> Instellingen { get; set; }
     public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys { get; set; }
 }

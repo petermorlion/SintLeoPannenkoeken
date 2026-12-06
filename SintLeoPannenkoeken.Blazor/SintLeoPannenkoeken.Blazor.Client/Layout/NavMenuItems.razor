@@ -48,6 +48,9 @@
             <AuthorizeView Roles="@($"{Roles.RolesForStraten}")" Context="childContext">
                 <MudNavLink Href="@Hrefs.Straten">Straten</MudNavLink>
             </AuthorizeView>
+            <AuthorizeView Roles="@($"{Roles.RolesForInstellingen}")" Context="childContext">
+                <MudNavLink Href="@Hrefs.Instellingen">Instellingen</MudNavLink>
+            </AuthorizeView>
         </MudMenu>
         <MudNavGroup Title="Beheer" Class="d-flex d-md-none">
             <AuthorizeView Roles="@($"{Roles.RolesForGebruikers}")" Context="childContext">
@@ -61,6 +64,9 @@
             </AuthorizeView>
             <AuthorizeView Roles="@($"{Roles.RolesForStraten}")" Context="childContext">
                 <MudNavLink Href="@Hrefs.Straten">Straten</MudNavLink>
+            </AuthorizeView>
+            <AuthorizeView Roles="@($"{Roles.RolesForInstellingen}")" Context="childContext">
+                <MudNavLink Href="@Hrefs.Instellingen">Instellingen</MudNavLink>
             </AuthorizeView>
         </MudNavGroup>
     </Authorized>

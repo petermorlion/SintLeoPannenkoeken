@@ -75,5 +75,8 @@ namespace SintLeoPannenkoeken.Blazor.Client.Server
         Task<IList<PendingOnlineBestellingDto>> GetHangendeBestellingen(int scoutsjaarBegin);
         
         Task SaveHangendeBestelling(int hangendeBestellingId, int straatId, int lidId, int scoutsjaarBegin);
+
+        Task<IList<InstellingDto>> GetInstellingen();
+        Task UpdateInstelling(InstellingDto instelling);
     }
 }

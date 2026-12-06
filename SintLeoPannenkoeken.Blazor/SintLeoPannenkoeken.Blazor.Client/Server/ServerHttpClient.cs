@@ -344,5 +344,15 @@ namespace SintLeoPannenkoeken.Blazor.Client.Server
         {
             await Update(new { hangendeBestellingId, straatId, lidId, scoutsjaarBegin }, $"/api/bestellingen/{scoutsjaarBegin}/savehangendebestelling/{hangendeBestellingId}", Roles.RolesForBestellingen);
         }
+
+        public async Task<IList<InstellingDto>> GetInstellingen()
+        {
+            return await GetList<InstellingDto>("/api/instellingen", Roles.RolesForInstellingen);
+        }
+
+        public async Task UpdateInstelling(InstellingDto instelling)
+        {
+            await Update(instelling, "/api/instellingen", Roles.RolesForInstellingen);
+        }
     }
 }

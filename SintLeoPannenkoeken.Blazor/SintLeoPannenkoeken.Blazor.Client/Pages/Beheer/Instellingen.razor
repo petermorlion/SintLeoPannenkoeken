@@ -1,0 +1,104 @@
+@page "/beheer/instellingen"
+@using SintLeoPannenkoeken.Blazor.Client.Auth
+@using SintLeoPannenkoeken.Blazor.Client.Components
+@using SintLeoPannenkoeken.Blazor.Client.Server
+@using SintLeoPannenkoeken.Blazor.Client.Server.Contracts
+@using MudBlazor
+
+<AuthorizeView Roles="@Roles.RolesForInstellingen">
+    <Authorized>
+        <MudCard>
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Instellingen</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudGrid>
+                    <MudItem xs="12" sm="12" md="12">
+                        <MudText Typo="Typo.subtitle1" Class="mb-2">Aanduiding basis in straten</MudText>
+                        <StraatAutocomplete @bind-Value="_selectedStraat" Label="Selecteer straat" Straten="_straten" />
+                    </MudItem>
+                </MudGrid>
+            </MudCardContent>
+            <MudCardActions>
+                <MudSpacer />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@SaveSettings" Disabled="@_isSaving">
+                    @if (_isSaving)
+                    {
+                        <MudProgressCircular Size="Size.Small" Color="Color.Inherit" />
+                        <MudText Class="ml-2">Aan het opslaan...</MudText>
+                    }
+                    else
+                    {
+                        <MudText>Opslaan</MudText>
+                    }
+                </MudButton>
+            </MudCardActions>
+        </MudCard>
+    </Authorized>
+    <NotAuthorized>
+        <MudAlert Severity="Severity.Warning">Je hebt geen toegang tot deze pagina.</MudAlert>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private StraatDto? _selectedStraat;
+    private IList<StraatDto> _straten = new List<StraatDto>();
+    private bool _isSaving = false;
+    private const string BasisStraatInstellingKey = "AanduidingBasisInStraten";
+
+    [Inject]
+    private IServerData _serverData { get; set; } = default!;
+
+    [Inject]
+    public ISnackbar Snackbar { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        _straten = await _serverData.GetStraten();
+        var instellingen = await _serverData.GetInstellingen();
+        
+        var basisStraatInstelling = instellingen.FirstOrDefault(i => i.Key == BasisStraatInstellingKey);
+        if (basisStraatInstelling != null && int.TryParse(basisStraatInstelling.Value, out var straatId))
+        {
+            _selectedStraat = _straten.FirstOrDefault(s => s.Id == straatId);
+        }
+    }
+
+    private async Task SaveSettings()
+    {
+        _isSaving = true;
+        StateHasChanged();
+
+        try
+        {
+            var instellingen = await _serverData.GetInstellingen();
+            var existingInstelling = instellingen.FirstOrDefault(i => i.Key == BasisStraatInstellingKey);
+
+            var instellingDto = new InstellingDto
+            {
+                Id = existingInstelling?.Id ?? 0,
+                Key = BasisStraatInstellingKey,
+                Value = _selectedStraat?.Id.ToString() ?? ""
+            };
+
+            await _serverData.UpdateInstelling(instellingDto);
+            Snackbar.Add("Instellingen succesvol opgeslagen!", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _isSaving = false;
+            StateHasChanged();
+        }
+    }
+}

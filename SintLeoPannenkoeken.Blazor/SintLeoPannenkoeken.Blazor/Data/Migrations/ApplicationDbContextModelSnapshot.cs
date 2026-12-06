@@ -442,6 +442,27 @@ namespace SintLeoPannenkoeken.Blazor.Migrations
                     b.ToTable("HangendeBestellingen");
                 });
 
+            modelBuilder.Entity("SintLeoPannenkoeken.Blazor.Models.Instelling", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Instellingen");
+                });
+
             modelBuilder.Entity("SintLeoPannenkoeken.Blazor.Models.Lid", b =>
                 {
                     b.Property<int>("Id")

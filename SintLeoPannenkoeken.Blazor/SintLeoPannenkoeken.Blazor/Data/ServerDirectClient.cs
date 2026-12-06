@@ -1373,5 +1373,50 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 }
             }
         }
+
+        public async Task<IList<InstellingDto>> GetInstellingen()
+        {
+            using (var dbContext = _dbContextFactory.CreateDbContext())
+            {
+                var instellingen = await dbContext
+                .Instellingen
+                .OrderBy(x => x.Key)
+                .ToListAsync();
+
+                var instellingDtos = instellingen == null
+                    ? new List<InstellingDto>()
+                    : instellingen.Select(instelling => new InstellingDto
+                    {
+                        Id = instelling.Id,
+                        Key = instelling.Key,
+                        Value = instelling.Value
+                    }).ToList();
+
+                return instellingDtos;
+            }
+        }
+
+        public async Task UpdateInstelling(InstellingDto instellingDto)
+        {
+            using (var dbContext = _dbContextFactory.CreateDbContext())
+            {
+                var instelling = await dbContext
+                        .Instellingen
+                        .FirstOrDefaultAsync(s => s.Id == instellingDto.Id);
+
+                if (instelling == null)
+                {
+                    instelling = new Instelling(instellingDto.Key, instellingDto.Value);
+                    dbContext.Instellingen.Add(instelling);
+                }
+                else
+                {
+                    instelling.Key = instellingDto.Key;
+                    instelling.Value = instellingDto.Value;
+                }
+
+                await dbContext.SaveChangesAsync();
+            }
+        }
     }
 }

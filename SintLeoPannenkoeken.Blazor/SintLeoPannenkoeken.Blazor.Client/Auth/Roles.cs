@@ -17,6 +17,7 @@
         public const string RolesForStreefcijfers = $"{Admin},{FinanciePloeg}";
         public const string RolesForTakken= $"{Admin},{FinanciePloeg}";
         public const string RolesForZones = $"{Admin},{FinanciePloeg}";
+        public const string RolesForInstellingen = $"{Admin}";
 
         public static IList<string> AllRoles => new List<string> { Admin, FinanciePloeg };
     }

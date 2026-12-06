@@ -13,6 +13,7 @@
         public const string Leden = "beheer/leden";
         public const string Scoutsjaren = "beheer/scoutsjaren";
         public const string Straten = "beheer/straten";
+        public const string Instellingen = "beheer/instellingen";
         public const string Account = "account/manage";
         public const string Login = "account/login";
     }
