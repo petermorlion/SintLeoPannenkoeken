@@ -61,6 +61,7 @@
 
 @code {
     public bool ZelfAfhalen = false;
+    private int? _basisStraatId;
 
     private IList<LidDto> _leden = [];
     private IList<StraatDto> _straten = [];
@@ -68,6 +69,9 @@
 
     [Inject]
     private IServerData _serverData { get; set; } = default!;
+
+    [Inject]
+    public ISnackbar Snackbar { get; set; } = default!;
 
     [Parameter]
     public BestellingDto Item { get; set; } = new BestellingDto { Betaald = true };
@@ -82,8 +86,28 @@
 
     protected override async Task OnInitializedAsync()
     {
-        ZelfAfhalen = Item?.Straat?.Id == 120;
         _straten = (await _serverData.GetStraten()).OrderBy(straat => straat.Naam).ToList();
+        
+        var instellingen = await _serverData.GetInstellingen();
+        var basisStraatInstelling = instellingen.FirstOrDefault(i => i.Key == "AanduidingBasisInStraten");
+        
+        if (basisStraatInstelling != null && int.TryParse(basisStraatInstelling.Value, out var straatId))
+        {
+            _basisStraatId = straatId;
+        }
+        else
+        {
+            Snackbar.Add("De instelling 'Aanduiding basis in straten' is nog niet ingesteld. Ga naar Beheer > Instellingen om deze in te stellen.", Severity.Warning, config =>
+            {
+                config.ShowCloseIcon = true;
+                config.VisibleStateDuration = 10000;
+            });
+        }
+        
+        if (_basisStraatId.HasValue)
+        {
+            ZelfAfhalen = Item?.Straat?.Id == _basisStraatId.Value;
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -99,9 +123,9 @@
     private void OnZelfAfhalenChanged(bool value)
     {
         ZelfAfhalen = value;
-        if (value)
+        if (value && _basisStraatId.HasValue)
         {
-            Item.Straat = _straten.Single(x => x.Id == 120);
+            Item.Straat = _straten.SingleOrDefault(x => x.Id == _basisStraatId.Value);
             Item.Nummer = "";
             Item.Bus = "";
         }
