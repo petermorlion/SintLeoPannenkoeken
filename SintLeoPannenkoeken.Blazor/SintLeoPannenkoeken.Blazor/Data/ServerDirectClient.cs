@@ -1054,7 +1054,15 @@ namespace SintLeoPannenkoeken.Blazor.Data
             }
 
             result.Details = RouteXLRoutePlanner.OrderDetails(result.Details, optimizedStopIds);
-            result.RouteWaypoints = RouteXLRoutePlanner.BuildRouteWaypoints(optimizableDetails, optimizedStopIds);
+            result.RouteWaypoints = RouteXLRoutePlanner.BuildRouteWaypoints(result.Details, optimizedStopIds);
+            
+            // Append waypoints for routable details that weren't optimized (beyond the stop limit)
+            var optimizedIdSet = new HashSet<int>(optimizedStopIds);
+            var nonOptimizedWaypoints = routableDetails
+                .Where(detail => !optimizedIdSet.Contains(detail.BestellingId))
+                .Select(detail => detail.Position!)
+                .ToList();
+            ((List<PositionDto>)result.RouteWaypoints).AddRange(nonOptimizedWaypoints);
 
             if (routableDetails.Count > optimizableDetails.Count)
             {
