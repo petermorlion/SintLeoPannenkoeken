@@ -24,70 +24,100 @@
     </style>
 </HeadContent>
 
-<MasterDetailPage TDto="ChauffeurRondeDetailDto"
-                  AuthorizedRoles="@($"{Roles.RolesForRondes}")"
-                  Title="@($"Adressen voor {Details?.ChauffeurNaam}")"
-                  DataProvider="@GetDetails"
-                  CanAdd="false"
-                  CanEdit="false"
-                  CanDelete="false"
-                  IsForScoutsjaar="true">
-    <ContentBeforeData>
-        @{
-            var messages = new List<string>();
+<MudStack Row="true" Breakpoint="Breakpoint.Xs">
+    <h1>@($"Adressen voor {Details?.ChauffeurNaam}")</h1>
+    <ScoutsjaarSelect Value="_selectedScoutsjaarBegin" />
+</MudStack>
 
-            foreach (var d in Details?.Details ?? Enumerable.Empty<ChauffeurRondeDetailDto>())
+<RoleAuthorizedView Roles="@($"{Roles.RolesForRondes}")">
+    @{
+        var messages = new List<string>();
+
+        foreach (var d in Details?.Details ?? Enumerable.Empty<ChauffeurRondeDetailDto>())
+        {
+            if (d.Position == null)
             {
-                if (d.Position == null)
+                var message = $"Adres {d.Straat} {d.Nummer} heeft geen locatiegegevens.";
+                if (!messages.Contains(message))
                 {
-                    var message = $"Adres {d.Straat} {d.Nummer} heeft geen locatiegegevens.";
-                    if (!messages.Contains(message))
-                    {
-                        <p>@message</p>
-                        messages.Add(message);
-                    }
+                    <p>@message</p>
+                    messages.Add(message);
                 }
-            }
-
-
-            if (_isLoading)
-            {
-                <MudGrid Justify="Justify.Center" Class="mt-10">
-                    <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
-                </MudGrid>
-            }
-
-            if (!_isLoading && (!Details?.Details?.Any() ?? true))
-            {
-                <p>Deze chauffeur heeft nog geen rondes toegewezen gekregen, of de rondes bevatten nog geen bestellingen.</p>
-            }
-
-            if (!string.IsNullOrWhiteSpace(Details?.RouteMessage))
-            {
-                <MudAlert Severity="Severity.Info" Dense="true" Class="mt-4 mb-2">@Details.RouteMessage</MudAlert>
             }
         }
 
-        <div id="map" class="mt-4" style="width: 95%; height: 450px; background: grey; display: none;">
-        </div>
-    </ContentBeforeData>
-    <Columns>
-        <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.ZoneNaam" Title="Zone" InitialDirection="SortDirection.Ascending" />
-        <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Straat" Title="Straat" InitialDirection="SortDirection.Ascending" />
-        <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Nummer" Title="Nummer" />
-        <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Bus" Title="Bus" />
-        <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Naam" Title="Naam" />
-        <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="int" Property="x => x.AantalPakken" Title="Aantal" />
-    </Columns>
-</MasterDetailPage>
+        if (_isLoading)
+        {
+            <MudGrid Justify="Justify.Center" Class="mt-10">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+            </MudGrid>
+        }
+
+        if (!_isLoading && (!Details?.Details?.Any() ?? true))
+        {
+            <p>Deze chauffeur heeft nog geen rondes toegewezen gekregen, of de rondes bevatten nog geen bestellingen.</p>
+        }
+
+        if (!string.IsNullOrWhiteSpace(Details?.RouteMessage))
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-4 mb-2">@Details.RouteMessage</MudAlert>
+        }
+    }
+
+    <div id="map" class="mt-4" style="width: 95%; height: 450px; background: grey; display: none;">
+    </div>
+
+    <MudDataGrid T="ChauffeurRondeDetailDto"
+                 Items="@Details?.OptimizedDetails"
+                 SortMode="SortMode.Multiple"
+                 Filterable="true"
+                 RowsPerPage="500"
+                 ReadOnly="true"
+                 Dense="true"
+                 Striped="true"
+                 Hover="true"
+                 Loading="_isLoading"
+                 Class="mt-4">
+        <Columns>
+            <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.ZoneNaam" Title="Zone" InitialDirection="SortDirection.Ascending" />
+            <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Straat" Title="Straat" InitialDirection="SortDirection.Ascending" />
+            <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Nummer" Title="Nummer" />
+            <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Bus" Title="Bus" />
+            <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Naam" Title="Naam" />
+            <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="int" Property="x => x.AantalPakken" Title="Aantal" />
+        </Columns>
+    </MudDataGrid>
+
+    @if (Details?.NonOptimizedDetails?.Any() == true)
+    {
+        <MudDivider Class="my-4" />
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Niet geoptimaliseerd door RouteXL:</MudText>
+        <MudDataGrid T="ChauffeurRondeDetailDto"
+                     Items="@Details.NonOptimizedDetails"
+                     SortMode="SortMode.Multiple"
+                     Filterable="true"
+                     RowsPerPage="500"
+                     ReadOnly="true"
+                     Dense="true"
+                     Striped="true"
+                     Hover="true"
+                     Loading="_isLoading">
+            <Columns>
+                <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.ZoneNaam" Title="Zone" InitialDirection="SortDirection.Ascending" />
+                <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Straat" Title="Straat" InitialDirection="SortDirection.Ascending" />
+                <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Nummer" Title="Nummer" />
+                <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Bus" Title="Bus" />
+                <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="string" Property="x => x.Naam" Title="Naam" />
+                <PropertyColumn T="ChauffeurRondeDetailDto" TProperty="int" Property="x => x.AantalPakken" Title="Aantal" />
+            </Columns>
+        </MudDataGrid>
+    }
+</RoleAuthorizedView>
 
 @code {
     private int _currentScoutsjaar;
+    private int _selectedScoutsjaarBegin;
     private bool _isLoading = true;
-
-
-    [Parameter]
-    public ChauffeurRondeDetailsDto? Details { get; set; }
 
     [Parameter]
     public string ChauffeurId { get; set; } = string.Empty;
@@ -96,27 +126,35 @@
     public IJSRuntime JSRuntime { get; set; } = default!;
 
     [Inject]
+    private IServerData ServerData { get; set; } = default!;
+
+    [Inject]
     private CurrentScoutsjaarQuerystringParameterProvider _currentScoutsjaarQuerystringParameterProvider { get; set; } = default!;
 
-    private async Task<IList<ChauffeurRondeDetailDto>> GetDetails(IServerData serverData)
+    private ChauffeurRondeDetailsDto? Details { get; set; }
+
+    protected override async Task OnInitializedAsync()
     {
         var scoutsjaar = await _currentScoutsjaarQuerystringParameterProvider.GetCurrentScoutsjaar();
-        if (scoutsjaar == null)
+        if (scoutsjaar != null)
         {
-            return new List<ChauffeurRondeDetailDto>();
+            _selectedScoutsjaarBegin = scoutsjaar.Begin;
+            _currentScoutsjaar = scoutsjaar.Begin;
+            await LoadData();
         }
+    }
 
-        _currentScoutsjaar = scoutsjaar.Begin;
+    private async Task LoadData()
+    {
         _isLoading = true;
-        Details = await serverData.GetChauffeurRondeDetailsRoute(_currentScoutsjaar, int.Parse(ChauffeurId));
+        Details = await ServerData.GetChauffeurRondeDetailsRoute(_currentScoutsjaar, int.Parse(ChauffeurId));
         _isLoading = false;
         StateHasChanged();
-        return Details.Details;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (Details?.Details != null && Details.Details.Any())
+        if (firstRender && Details?.Details != null && Details.Details.Any())
         {
             await InitializeMap();
         }

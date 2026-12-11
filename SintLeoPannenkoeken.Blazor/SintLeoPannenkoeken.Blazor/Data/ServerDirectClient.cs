@@ -1034,13 +1034,16 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 result.RouteWaypoints = routableDetails
                     .Select(detail => detail.Position!)
                     .ToList();
-
+                result.OptimizedDetails = routableDetails;
+                result.NonOptimizedDetails = new List<ChauffeurRondeDetailDto>();
                 return result;
             }
 
             if (!_routeXLService.HasCredentials)
             {
                 result.RouteMessage = "RouteXL is nog niet geconfigureerd. Voeg een gebruikersnaam en wachtwoord toe in de RouteXL-instellingen om een geoptimaliseerde route op te halen.";
+                result.OptimizedDetails = new List<ChauffeurRondeDetailDto>();
+                result.NonOptimizedDetails = routableDetails;
                 return result;
             }
 
@@ -1050,19 +1053,32 @@ namespace SintLeoPannenkoeken.Blazor.Data
             if (optimizedStopIds.Count == 0)
             {
                 result.RouteMessage = "RouteXL gaf geen geoptimaliseerde route terug voor deze chauffeur.";
+                result.OptimizedDetails = new List<ChauffeurRondeDetailDto>();
+                result.NonOptimizedDetails = routableDetails;
                 return result;
             }
 
+            var optimizedIdSet = new HashSet<int>(optimizedStopIds);
+            
             result.Details = RouteXLRoutePlanner.OrderDetails(result.Details, optimizedStopIds);
             result.RouteWaypoints = RouteXLRoutePlanner.BuildRouteWaypoints(result.Details, optimizedStopIds);
             
-            // Append waypoints for routable details that weren't optimized (beyond the stop limit)
-            var optimizedIdSet = new HashSet<int>(optimizedStopIds);
-            var nonOptimizedWaypoints = routableDetails
+            // Split details into optimized and non-optimized collections
+            var nonOptimizedDetails = routableDetails
                 .Where(detail => !optimizedIdSet.Contains(detail.BestellingId))
+                .ToList();
+            
+            // Append waypoints for non-optimized details
+            var nonOptimizedWaypoints = nonOptimizedDetails
                 .Select(detail => detail.Position!)
                 .ToList();
             ((List<PositionDto>)result.RouteWaypoints).AddRange(nonOptimizedWaypoints);
+            
+            // Populate separate collections
+            result.OptimizedDetails = result.Details
+                .Where(d => optimizedIdSet.Contains(d.BestellingId))
+                .ToList();
+            result.NonOptimizedDetails = nonOptimizedDetails;
 
             if (routableDetails.Count > optimizableDetails.Count)
             {
