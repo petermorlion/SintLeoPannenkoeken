@@ -5,18 +5,6 @@ namespace SintLeoPannenkoeken.Blazor.External.RouteXL
 {
     public static class RouteXLRoutePlanner
     {
-        public static IList<ChauffeurRondeDetailDto> SelectStopsForOptimization(IList<ChauffeurRondeDetailDto> details, RouteXLOptions options)
-        {
-            var stopLimit = options.HasApiKey
-                ? int.MaxValue
-                : Math.Max(2, options.FreeTierStopLimit);
-
-            return details
-                .Where(detail => detail.Position != null)
-                .Take(stopLimit)
-                .ToList();
-        }
-
         public static IList<int> ExtractStopIds(RouteXLTourResponse? response)
         {
             if (response?.Route == null || response.Route.Count == 0)

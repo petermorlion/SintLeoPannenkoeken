@@ -1047,8 +1047,8 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 return result;
             }
 
-            var optimizableDetails = RouteXLRoutePlanner.SelectStopsForOptimization(routableDetails, _routeXLService.Options);
-            var optimizedStopIds = await _routeXLService.GetOptimizedStopIds(optimizableDetails);
+            var freeTierRoutableDetails = routableDetails.Take(10).ToList();
+            var optimizedStopIds = await _routeXLService.GetOptimizedStopIds(freeTierRoutableDetails);
 
             if (optimizedStopIds.Count == 0)
             {
@@ -1079,11 +1079,6 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 .Where(d => optimizedIdSet.Contains(d.BestellingId))
                 .ToList();
             result.NonOptimizedDetails = nonOptimizedDetails;
-
-            if (routableDetails.Count > optimizableDetails.Count)
-            {
-                result.RouteMessage = $"Alleen de eerste {optimizableDetails.Count} stop(s) werden geoptimaliseerd omdat er geen RouteXL key is ingesteld.";
-            }
 
             return result;
         }

@@ -6,48 +6,7 @@ namespace SintLeoPannenkoeken.Blazor.Tests.Routing
 {
     public class RouteXLRoutePlannerTests
     {
-        [Fact]
-        public void SelectStopsForOptimization_UsesFreeTierLimit_WhenNoApiKeyIsConfigured()
-        {
-            var options = new RouteXLOptions
-            {
-                FreeTierStopLimit = 2
-            };
-
-            var details = new List<ChauffeurRondeDetailDto>
-            {
-                CreateDetail(1, 51.1, 3.1),
-                CreateDetail(2, 51.2, 3.2),
-                CreateDetail(3, 51.3, 3.3)
-            };
-
-            var selectedStops = RouteXLRoutePlanner.SelectStopsForOptimization(details, options);
-
-            Assert.Equal(new[] { 1, 2 }, selectedStops.Select(detail => detail.BestellingId));
-        }
-
-        [Fact]
-        public void SelectStopsForOptimization_UsesAllRoutableStops_WhenApiKeyIsConfigured()
-        {
-            var options = new RouteXLOptions
-            {
-                ApiKey = "paid-key",
-                FreeTierStopLimit = 1
-            };
-
-            var details = new List<ChauffeurRondeDetailDto>
-            {
-                CreateDetail(1, 51.1, 3.1),
-                CreateDetail(2, 51.2, 3.2),
-                new ChauffeurRondeDetailDto { BestellingId = 3 }
-            };
-
-            var selectedStops = RouteXLRoutePlanner.SelectStopsForOptimization(details, options);
-
-            Assert.Equal(new[] { 1, 2 }, selectedStops.Select(detail => detail.BestellingId));
-        }
-
-        [Fact]
+                [Fact]
         public void OrderDetails_ReordersOptimizedStops_AndAppendsRemainingStops()
         {
             var details = new List<ChauffeurRondeDetailDto>
