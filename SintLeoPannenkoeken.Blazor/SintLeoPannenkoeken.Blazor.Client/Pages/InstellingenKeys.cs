@@ -1,4 +1,4 @@
-namespace SintLeoPannenkoeken.Blazor.Client.Server.Contracts
+namespace SintLeoPannenkoeken.Blazor.Client.Pages
 {
     /// <summary>
     /// Static class containing all Instellingen (settings) keys used in the application.
@@ -6,6 +6,12 @@ namespace SintLeoPannenkoeken.Blazor.Client.Server.Contracts
     /// </summary>
     public static class InstellingenKeys
     {
+        /// <summary>
+        /// Setting key for the base street designation (used for marking base streets).
+        /// Value should be the ID of the street.
+        /// </summary>
+        public const string AanduidingBasisInStraten = "AanduidingBasisInStraten";
+
         /// <summary>
         /// Setting key for the default lid to use when an online order has an empty Lid field.
         /// Value should be the ID of the lid to use as default.

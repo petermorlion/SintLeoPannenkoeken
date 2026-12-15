@@ -1,4 +1,5 @@
 ﻿@using SintLeoPannenkoeken.Blazor.Client.Components
+@using SintLeoPannenkoeken.Blazor.Client.Pages
 @using SintLeoPannenkoeken.Blazor.Client.Server
 @using SintLeoPannenkoeken.Blazor.Client.Server.Contracts
 
@@ -89,7 +90,7 @@
         _straten = (await _serverData.GetStraten()).OrderBy(straat => straat.Naam).ToList();
         
         var instellingen = await _serverData.GetInstellingen();
-        var basisStraatInstelling = instellingen.FirstOrDefault(i => i.Key == "AanduidingBasisInStraten");
+        var basisStraatInstelling = instellingen.FirstOrDefault(i => i.Key == InstellingenKeys.AanduidingBasisInStraten);
         
         if (basisStraatInstelling != null && int.TryParse(basisStraatInstelling.Value, out var straatId))
         {

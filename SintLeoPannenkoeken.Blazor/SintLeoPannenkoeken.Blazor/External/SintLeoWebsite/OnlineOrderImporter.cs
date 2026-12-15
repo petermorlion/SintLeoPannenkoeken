@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Concurrent;
 using SintLeoPannenkoeken.Blazor.Client.Server.Contracts;
+using SintLeoPannenkoeken.Blazor.Client.Pages;
 using SintLeoPannenkoeken.Blazor.Data;
 using SintLeoPannenkoeken.Blazor.Models;
 

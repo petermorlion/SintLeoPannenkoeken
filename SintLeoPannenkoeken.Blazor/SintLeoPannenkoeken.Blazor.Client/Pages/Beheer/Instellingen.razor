@@ -59,9 +59,6 @@
     private IList<StraatDto> _straten = new List<StraatDto>();
     private IList<LidDto> _leden = new List<LidDto>();
     private bool _isSaving = false;
-    private const string BasisStraatInstellingKey = "AanduidingBasisInStraten";
-    private const string OnlineBestellingGeenLidInstellingKey = "OnlineBestelling_GeenLid";
-    private const string RouteXlMaxStopsKey = "RouteXL_MaxStops";
 
     [Inject]
     private IServerData _serverData { get; set; } = default!;
@@ -82,21 +79,21 @@
         var instellingen = await _serverData.GetInstellingen();
         
         // Load basis straat instelling
-        var basisStraatInstelling = instellingen.FirstOrDefault(i => i.Key == BasisStraatInstellingKey);
+        var basisStraatInstelling = instellingen.FirstOrDefault(i => i.Key == InstellingenKeys.AanduidingBasisInStraten);
         if (basisStraatInstelling != null && int.TryParse(basisStraatInstelling.Value, out var straatId))
         {
             _selectedStraat = _straten.FirstOrDefault(s => s.Id == straatId);
         }
         
         // Load online bestelling geen lid instelling
-        var onlineBestellingGeenLidInstelling = instellingen.FirstOrDefault(i => i.Key == OnlineBestellingGeenLidInstellingKey);
+        var onlineBestellingGeenLidInstelling = instellingen.FirstOrDefault(i => i.Key == InstellingenKeys.OnlineBestelling_GeenLid);
         if (onlineBestellingGeenLidInstelling != null && int.TryParse(onlineBestellingGeenLidInstelling.Value, out var lidId))
         {
             _selectedLid = _leden.FirstOrDefault(l => l.Id == lidId);
         }
         
         // Load RouteXL max stops instelling
-        var routeXlMaxStopsInstelling = instellingen.FirstOrDefault(i => i.Key == RouteXlMaxStopsKey);
+        var routeXlMaxStopsInstelling = instellingen.FirstOrDefault(i => i.Key == InstellingenKeys.RouteXL_MaxStops);
         if (routeXlMaxStopsInstelling != null && int.TryParse(routeXlMaxStopsInstelling.Value, out var maxStops))
         {
             _routeXlMaxStops = maxStops;
@@ -113,31 +110,31 @@
             var instellingen = await _serverData.GetInstellingen();
             
             // Save basis straat instelling
-            var basisStraatInstelling = instellingen.FirstOrDefault(i => i.Key == BasisStraatInstellingKey);
+            var basisStraatInstelling = instellingen.FirstOrDefault(i => i.Key == InstellingenKeys.AanduidingBasisInStraten);
             var basisStraatDto = new InstellingDto
             {
                 Id = basisStraatInstelling?.Id ?? 0,
-                Key = BasisStraatInstellingKey,
+                Key = InstellingenKeys.AanduidingBasisInStraten,
                 Value = _selectedStraat?.Id.ToString() ?? ""
             };
             await _serverData.UpdateInstelling(basisStraatDto);
             
             // Save online bestelling geen lid instelling
-            var onlineBestellingGeenLidInstelling = instellingen.FirstOrDefault(i => i.Key == OnlineBestellingGeenLidInstellingKey);
+            var onlineBestellingGeenLidInstelling = instellingen.FirstOrDefault(i => i.Key == InstellingenKeys.OnlineBestelling_GeenLid);
             var onlineBestellingGeenLidDto = new InstellingDto
             {
                 Id = onlineBestellingGeenLidInstelling?.Id ?? 0,
-                Key = OnlineBestellingGeenLidInstellingKey,
+                Key = InstellingenKeys.OnlineBestelling_GeenLid,
                 Value = _selectedLid?.Id.ToString() ?? ""
             };
             await _serverData.UpdateInstelling(onlineBestellingGeenLidDto);
             
             // Save RouteXL max stops instelling
-            var routeXlMaxStopsInstelling = instellingen.FirstOrDefault(i => i.Key == RouteXlMaxStopsKey);
+            var routeXlMaxStopsInstelling = instellingen.FirstOrDefault(i => i.Key == InstellingenKeys.RouteXL_MaxStops);
             var routeXlMaxStopsDto = new InstellingDto
             {
                 Id = routeXlMaxStopsInstelling?.Id ?? 0,
-                Key = RouteXlMaxStopsKey,
+                Key = InstellingenKeys.RouteXL_MaxStops,
                 Value = _routeXlMaxStops.ToString()
             };
             await _serverData.UpdateInstelling(routeXlMaxStopsDto);
