@@ -46,7 +46,7 @@
     <MudCheckBox @bind-Value="Item.Betaald" T="bool" Label="Betaald" />
 </MudItem>
 <MudItem xs="12" sm="2">
-    <MudCheckBox @bind-Value="Item.Geleverd" T="bool" Label="Geleverd" />
+    <MudCheckBox @bind-Value="Item.Geleverd" T="bool" Label="Geleverd" Class="@(IsNewBestelling ? "d-none" : "")" />
 </MudItem>
 <MudItem xs="12" sm="6">
     <MudTextField @bind-Value="Item.Opmerkingen" T="string" Label="Opmerkingen" Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel />
@@ -76,6 +76,9 @@
 
     [Parameter]
     public BestellingDto Item { get; set; } = new BestellingDto { Betaald = true };
+
+    [Parameter]
+    public bool IsNewBestelling { get; set; }
 
     public async Task Reset()
     {
