@@ -58,8 +58,8 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
             var queryParams = new SortedDictionary<string, string>
             {
                 { "form_ids", _settings.FormId },
-                { "per_page", perPage.ToString() },
-                { "page", page.ToString() }
+                { "paging[page_size]", perPage.ToString() },
+                { "paging[current_page]", page.ToString() }
             };
 
             // Generate OAuth parameters (including signature) - this will include the base query params
