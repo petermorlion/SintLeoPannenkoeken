@@ -84,6 +84,19 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                         }
                     }
 
+                    // Load basis street for "Afhalen" (pickup) orders
+                    var basisStraatInstelling = await dbContext.Instellingen
+                        .FirstOrDefaultAsync(i => i.Key == InstellingenKeys.AanduidingBasisInStraten);
+                    Straat? basisStraat = null;
+                    if (basisStraatInstelling != null && int.TryParse(basisStraatInstelling.Value, out var basisStraatId))
+                    {
+                        basisStraat = straten.FirstOrDefault(s => s.Id == basisStraatId);
+                        if (basisStraat != null)
+                        {
+                            _logger.LogDebug("Loaded basis street ID {BasisStraatId} for Afhalen orders", basisStraat.Id);
+                        }
+                    }
+
                     var hangendeBestellingen = new List<HangendeBestelling>();
                     int successfullyImportedCount = 0;
 
@@ -110,7 +123,28 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                         
                         var lidNaam = onlineBestelling.Lid?.Trim();
                         
-                        if (string.IsNullOrEmpty(lidNaam))
+                        // Check if this is a pickup order (Afhalen) - force basis street if configured
+                        bool isAfhalen = onlineBestelling.Levering?.Trim().Equals("Afhalen", StringComparison.OrdinalIgnoreCase) == true;
+                        
+                        if (isAfhalen && basisStraat != null)
+                        {
+                            // For pickup orders, use the basis street
+                            straatMatch = basisStraat;
+                            _logger.LogDebug("Online bestelling {Id} is Afhalen, using basis street ID {BasisStraatId}", 
+                                onlineBestelling.Id, basisStraat.Id);
+                            
+                            // Still try to match the lid
+                            if (string.IsNullOrEmpty(lidNaam))
+                            {
+                                lidMatch = defaultLid;
+                            }
+                            else
+                            {
+                                // Match lid without street (we already forced the street)
+                                lidMatch = MatchLid(onlineBestelling, leden);
+                            }
+                        }
+                        else if (string.IsNullOrEmpty(lidNaam))
                         {
                             // Empty Lid - use default lid if configured
                             lidMatch = defaultLid;

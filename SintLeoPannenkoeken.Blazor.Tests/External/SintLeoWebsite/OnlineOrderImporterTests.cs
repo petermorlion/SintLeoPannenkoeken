@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using SintLeoPannenkoeken.Blazor.Client.Pages;
 using SintLeoPannenkoeken.Blazor.Client.Server.Contracts;
 using SintLeoPannenkoeken.Blazor.Data;
 using SintLeoPannenkoeken.Blazor.External.SintLeoWebsite;
@@ -465,6 +466,149 @@ namespace SintLeoPannenkoeken.Blazor.Tests.External.SintLeoWebsite
             Assert.NotNull(bestelling);
             Assert.Equal(1, bestelling.OnlineBestellingId);
             Assert.False(bestelling.Betaald); // Should be false for overschrijving
+        }
+
+        [Fact]
+        public async Task GetPendingOnlineBestellingen_Afhalen_UsesBasisStreet()
+        {
+            // Arrange: Use in-memory database
+            var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            
+            using var dbContext = new ApplicationDbContext(options);
+            
+            // Setup basis street setting
+            var basisStraat = new Straat("Basisstraat", "Basisstad") { Id = 100, PostNummer = 1000 };
+            var straatForDelivery = new Straat("Deliverystraat", "Deliverystad") { Id = 101, PostNummer = 2000 };
+            
+            // Setup lid and tak
+            var tak = new Tak("Zeehondjes") { Id = 1, Afkorting = "ZH" };
+            var lid = new Lid("Sammy", "Neels") { Id = 1, Tak = tak };
+            
+            dbContext.Takken.Add(tak);
+            dbContext.Leden.Add(lid);
+            dbContext.Straten.Add(basisStraat);
+            dbContext.Straten.Add(straatForDelivery);
+            dbContext.Scoutsjaren.Add(new Scoutsjaar(2024, 10) { Id = 1 });
+            
+            // Add setting for basis street
+            dbContext.Instellingen.Add(new Instelling(InstellingenKeys.AanduidingBasisInStraten, basisStraat.Id.ToString()));
+            await dbContext.SaveChangesAsync();
+            
+            var dbContextFactory = new InMemoryDbContextFactory(options);
+            
+            var service = new MockSintLeoWebsiteService
+            {
+                Bestellingen = new List<PendingOnlineBestellingDto>
+                {
+                    new()
+                    {
+                        Id = 1,
+                        Naam = "Sammy Neels",
+                        AantalPakken = 5,
+                        Telefoon = "0123456789",
+                        Opmerkingen = "Test Afhalen",
+                        Betaald = true,
+                        Geleverd = false,
+                        // These are different from the basis street, but should be ignored for Afhalen
+                        Straat = "Deliverystraat",
+                        Postcode = "2000",
+                        Nummer = "5",
+                        Bus = "",
+                        Lid = "Sammy Neels",
+                        Tak = "Zeehondjes",
+                        Levering = "Afhalen", // This is a pickup order
+                        DatumAangemaakt = DateTime.Now,
+                        PaymentStatus = "Paid",
+                        PaymentMethod = "Paid"
+                    }
+                }
+            };
+            
+            var importer = new OnlineOrderImporter(dbContextFactory, service, new TestLogger());
+            
+            // Act
+            var result = await importer.GetPendingOnlineBestellingen(2024);
+            
+            // Assert: The bestelling should be created with the basis street, not the one from the order
+            using var checkDb = new ApplicationDbContext(options);
+            var bestelling = await checkDb.Bestellingen.FirstOrDefaultAsync();
+            Assert.NotNull(bestelling);
+            Assert.Equal(1, bestelling.OnlineBestellingId);
+            Assert.Equal(basisStraat.Id, bestelling.StraatId); // Should use basis street
+            Assert.NotEqual(straatForDelivery.Id, bestelling.StraatId);
+        }
+
+        [Fact]
+        public async Task GetPendingOnlineBestellingen_Leveren_UsesNormalStreetMatching()
+        {
+            // Arrange: Use in-memory database
+            var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            
+            using var dbContext = new ApplicationDbContext(options);
+            
+            // Setup basis street setting (should NOT be used for Leveren)
+            var basisStraat = new Straat("Basisstraat", "Basisstad") { Id = 100, PostNummer = 1000 };
+            var straatForDelivery = new Straat("Deliverystraat", "Deliverystad") { Id = 101, PostNummer = 2000 };
+            
+            // Setup lid and tak
+            var tak = new Tak("Zeehondjes") { Id = 1, Afkorting = "ZH" };
+            var lid = new Lid("Sammy", "Neels") { Id = 1, Tak = tak };
+            
+            dbContext.Takken.Add(tak);
+            dbContext.Leden.Add(lid);
+            dbContext.Straten.Add(basisStraat);
+            dbContext.Straten.Add(straatForDelivery);
+            dbContext.Scoutsjaren.Add(new Scoutsjaar(2024, 10) { Id = 1 });
+            
+            // Add setting for basis street
+            dbContext.Instellingen.Add(new Instelling(InstellingenKeys.AanduidingBasisInStraten, basisStraat.Id.ToString()));
+            await dbContext.SaveChangesAsync();
+            
+            var dbContextFactory = new InMemoryDbContextFactory(options);
+            
+            var service = new MockSintLeoWebsiteService
+            {
+                Bestellingen = new List<PendingOnlineBestellingDto>
+                {
+                    new()
+                    {
+                        Id = 1,
+                        Naam = "Sammy Neels",
+                        AantalPakken = 5,
+                        Telefoon = "0123456789",
+                        Opmerkingen = "Test Leveren",
+                        Betaald = true,
+                        Geleverd = false,
+                        Straat = "Deliverystraat",
+                        Postcode = "2000",
+                        Nummer = "5",
+                        Bus = "",
+                        Lid = "Sammy Neels",
+                        Tak = "Zeehondjes",
+                        Levering = "Leveren", // This is a delivery order (not Afhalen)
+                        DatumAangemaakt = DateTime.Now,
+                        PaymentStatus = "Paid",
+                        PaymentMethod = "Paid"
+                    }
+                }
+            };
+            
+            var importer = new OnlineOrderImporter(dbContextFactory, service, new TestLogger());
+            
+            // Act
+            var result = await importer.GetPendingOnlineBestellingen(2024);
+            
+            // Assert: The bestelling should be created with the delivery street, NOT the basis street
+            using var checkDb = new ApplicationDbContext(options);
+            var bestelling = await checkDb.Bestellingen.FirstOrDefaultAsync();
+            Assert.NotNull(bestelling);
+            Assert.Equal(1, bestelling.OnlineBestellingId);
+            Assert.Equal(straatForDelivery.Id, bestelling.StraatId); // Should use delivery street
+            Assert.NotEqual(basisStraat.Id, bestelling.StraatId);
         }
         
         private class InMemoryDbContextFactory : IDbContextFactory<ApplicationDbContext>
