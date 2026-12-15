@@ -1449,11 +1449,10 @@ namespace SintLeoPannenkoeken.Blazor.Data
 
         private async Task<int> GetRouteXlMaxStopsSetting()
         {
-            const string settingKey = "RouteXL_MaxStops";
             using (var dbContext = _dbContextFactory.CreateDbContext())
             {
                 var instelling = await dbContext.Instellingen
-                    .FirstOrDefaultAsync(i => i.Key == settingKey);
+                    .FirstOrDefaultAsync(i => i.Key == InstellingenKeys.RouteXL_MaxStops);
                 
                 if (instelling != null && int.TryParse(instelling.Value, out int maxStops))
                 {

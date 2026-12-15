@@ -72,7 +72,7 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                     
                     // Load default lid for online bestellings with empty Lid field
                     var defaultLidInstelling = await dbContext.Instellingen
-                        .FirstOrDefaultAsync(i => i.Key == "OnlineBestelling_GeenLid");
+                        .FirstOrDefaultAsync(i => i.Key == InstellingenKeys.OnlineBestelling_GeenLid);
                     Lid? defaultLid = null;
                     if (defaultLidInstelling != null && int.TryParse(defaultLidInstelling.Value, out var lidId))
                     {
