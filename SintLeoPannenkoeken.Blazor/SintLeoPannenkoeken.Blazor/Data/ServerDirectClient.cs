@@ -1355,9 +1355,17 @@ namespace SintLeoPannenkoeken.Blazor.Data
                         
                         int takId = lid.TakId;
                         
+                        // Get the next BestellingNummer for this scoutsjaar
+                        var lastBestelling = await dbContext.Bestellingen
+                            .Where(b => b.ScoutsjaarId == hangendeBestelling.ScoutsjaarId)
+                            .OrderByDescending(b => b.BestellingNummer)
+                            .FirstOrDefaultAsync();
+                        var nextBestellingNummer = lastBestelling != null ? lastBestelling.BestellingNummer + 1 : 1;
+                        
                         // Create and save the new bestelling
                         var bestelling = new Bestelling(hangendeBestelling.Naam, hangendeBestelling.AantalPakken)
                         {
+                            BestellingNummer = nextBestellingNummer,
                             OnlineBestellingId = hangendeBestelling.OnlineBestellingId,
                             Telefoon = hangendeBestelling.Telefoon ?? "",
                             Opmerkingen = hangendeBestelling.Opmerkingen ?? "",

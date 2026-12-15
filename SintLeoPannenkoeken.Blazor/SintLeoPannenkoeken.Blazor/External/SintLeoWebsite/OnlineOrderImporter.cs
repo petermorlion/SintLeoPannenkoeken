@@ -58,6 +58,14 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                         return 0;
                     }
 
+                    // Get the current maximum BestellingNummer for this scoutsjaar
+                    // to assign sequential numbers to imported orders
+                    var lastBestelling = await dbContext.Bestellingen
+                        .Where(b => b.ScoutsjaarId == scoutsjaar.Id)
+                        .OrderByDescending(b => b.BestellingNummer)
+                        .FirstOrDefaultAsync();
+                    var nextBestellingNummer = lastBestelling != null ? lastBestelling.BestellingNummer + 1 : 1;
+
                     // Load reference data once
                     var straten = await dbContext.Straten.ToListAsync();
                     var leden = await dbContext.Leden.Include(l => l.Tak).ToListAsync();
@@ -125,9 +133,10 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
 
                         if (straatMatch != null && lidMatch != null)
                         {
-                            // Full match - save to Bestellingen table
-                            await SaveMatchedBestelling(dbContext, onlineBestelling, scoutsjaar.Id, straatMatch.Id, lidMatch.Id);
+                            // Full match - save to Bestellingen table with sequential BestellingNummer
+                            await SaveMatchedBestelling(dbContext, onlineBestelling, scoutsjaar.Id, straatMatch.Id, lidMatch.Id, nextBestellingNummer);
                             successfullyImportedCount++;
+                            nextBestellingNummer++; // Increment for the next order
                         }
                         else
                         {
@@ -152,7 +161,7 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
             }
         }
 
-        private async Task SaveMatchedBestelling(ApplicationDbContext dbContext, PendingOnlineBestellingDto onlineBestelling, int scoutsjaarId, int straatId, int lidId)
+        private async Task SaveMatchedBestelling(ApplicationDbContext dbContext, PendingOnlineBestellingDto onlineBestelling, int scoutsjaarId, int straatId, int lidId, int bestellingNummer)
         {
             var takId = await GetTakIdForLid(dbContext, lidId);
             
@@ -164,6 +173,7 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
             
             var bestelling = new Bestelling(onlineBestelling.Naam, onlineBestelling.AantalPakken)
             {
+                BestellingNummer = bestellingNummer,
                 OnlineBestellingId = onlineBestelling.Id,
                 Telefoon = onlineBestelling.Telefoon ?? "",
                 Opmerkingen = onlineBestelling.Opmerkingen ?? "",
