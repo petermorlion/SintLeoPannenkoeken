@@ -24,6 +24,11 @@
                         <MudText Typo="Typo.subtitle1" Class="mb-2">Lid bij importeren online bestelling zonder lid</MudText>
                         <LidAutocomplete @bind-Value="_selectedLid" Label="Selecteer lid" Leden="_leden" />
                     </MudItem>
+                    
+                    <MudItem xs="12" sm="12" md="12" Class="mb-4">
+                        <MudText Typo="Typo.subtitle1" Class="mb-2">Maximaal aantal stops voor RouteXL (0 = onbeperkt)</MudText>
+                        <MudTextField @bind-Value="_routeXlMaxStops" Label="Aantal stops" Type="Type.Number" CoerceText="true" />
+                    </MudItem>
                 </MudGrid>
             </MudCardContent>
             <MudCardActions>
@@ -50,11 +55,13 @@
 @code {
     private StraatDto? _selectedStraat;
     private LidDto? _selectedLid;
+    private int _routeXlMaxStops;
     private IList<StraatDto> _straten = new List<StraatDto>();
     private IList<LidDto> _leden = new List<LidDto>();
     private bool _isSaving = false;
     private const string BasisStraatInstellingKey = "AanduidingBasisInStraten";
     private const string OnlineBestellingGeenLidInstellingKey = "OnlineBestelling_GeenLid";
+    private const string RouteXlMaxStopsKey = "RouteXL_MaxStops";
 
     [Inject]
     private IServerData _serverData { get; set; } = default!;
@@ -87,6 +94,13 @@
         {
             _selectedLid = _leden.FirstOrDefault(l => l.Id == lidId);
         }
+        
+        // Load RouteXL max stops instelling
+        var routeXlMaxStopsInstelling = instellingen.FirstOrDefault(i => i.Key == RouteXlMaxStopsKey);
+        if (routeXlMaxStopsInstelling != null && int.TryParse(routeXlMaxStopsInstelling.Value, out var maxStops))
+        {
+            _routeXlMaxStops = maxStops;
+        }
     }
 
     private async Task SaveSettings()
@@ -117,6 +131,16 @@
                 Value = _selectedLid?.Id.ToString() ?? ""
             };
             await _serverData.UpdateInstelling(onlineBestellingGeenLidDto);
+            
+            // Save RouteXL max stops instelling
+            var routeXlMaxStopsInstelling = instellingen.FirstOrDefault(i => i.Key == RouteXlMaxStopsKey);
+            var routeXlMaxStopsDto = new InstellingDto
+            {
+                Id = routeXlMaxStopsInstelling?.Id ?? 0,
+                Key = RouteXlMaxStopsKey,
+                Value = _routeXlMaxStops.ToString()
+            };
+            await _serverData.UpdateInstelling(routeXlMaxStopsDto);
             
             Snackbar.Add("Instellingen succesvol opgeslagen!", Severity.Success);
         }

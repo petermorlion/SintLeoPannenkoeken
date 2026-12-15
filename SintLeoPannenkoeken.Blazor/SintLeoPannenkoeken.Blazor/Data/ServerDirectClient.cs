@@ -1047,8 +1047,9 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 return result;
             }
 
-            var freeTierRoutableDetails = routableDetails.Take(10).ToList();
-            var optimizedStopIds = await _routeXLService.GetOptimizedStopIds(freeTierRoutableDetails);
+            var maxStops = await GetRouteXlMaxStopsSetting();
+            var routableDetailsToOptimize = maxStops > 0 ? routableDetails.Take(maxStops).ToList() : routableDetails;
+            var optimizedStopIds = await _routeXLService.GetOptimizedStopIds(routableDetailsToOptimize);
 
             if (optimizedStopIds.Count == 0)
             {
@@ -1435,6 +1436,24 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 }
 
                 await dbContext.SaveChangesAsync();
+            }
+        }
+
+        private async Task<int> GetRouteXlMaxStopsSetting()
+        {
+            const string settingKey = "RouteXL_MaxStops";
+            using (var dbContext = _dbContextFactory.CreateDbContext())
+            {
+                var instelling = await dbContext.Instellingen
+                    .FirstOrDefaultAsync(i => i.Key == settingKey);
+                
+                if (instelling != null && int.TryParse(instelling.Value, out int maxStops))
+                {
+                    return maxStops;
+                }
+                
+                // Default to 10 if not set, matching the previous hard-coded value
+                return 10;
             }
         }
     }
