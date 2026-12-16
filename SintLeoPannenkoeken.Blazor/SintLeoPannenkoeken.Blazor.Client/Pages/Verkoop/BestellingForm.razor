@@ -2,6 +2,8 @@
 @using SintLeoPannenkoeken.Blazor.Client.Pages
 @using SintLeoPannenkoeken.Blazor.Client.Server
 @using SintLeoPannenkoeken.Blazor.Client.Server.Contracts
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
 
 <MudItem xs="12" sm="8">
     <MudTextField @bind-Value="Item.Naam"
@@ -24,7 +26,7 @@
 <MudItem xs="12" sm="5">
     <StraatAutocomplete @bind-Value="Item.Straat"
                         Label="Straat"
-                        Straten="@_straten"
+                        Straten="@Straten"
                         Disabled="@ZelfAfhalen" />
 </MudItem>
 <MudItem xs="12" sm="2" Class="d-flex align-center">
@@ -55,7 +57,7 @@
 <MudItem xs="12">
     <LidAutocomplete @bind-Value="Item.Lid"
                      Label="Lid"
-                     Leden="@_leden"
+                     Leden="@Leden"
                      Required="true"
                      RequiredError="Het lid is verplicht." />
 </MudItem>
@@ -63,10 +65,16 @@
 @code {
     public bool ZelfAfhalen = false;
     private int? _basisStraatId;
-
-    private IList<LidDto> _leden = [];
-    private IList<StraatDto> _straten = [];
     private MudTextField<string> _naamField = default!;
+
+    [PersistentState]
+    public IList<LidDto> Leden { get; set; }
+
+    [PersistentState]
+    public IList<StraatDto> Straten { get; set; }
+
+    [PersistentState]
+    public IList<InstellingDto> Instellingen { get; set; }
 
     [Inject]
     private IServerData _serverData { get; set; } = default!;
@@ -90,10 +98,21 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _straten = (await _serverData.GetStraten()).OrderBy(straat => straat.Naam).ToList();
+        Leden ??= new List<LidDto>();
+        Straten ??= new List<StraatDto>();
+        Instellingen ??= new List<InstellingDto>();
+
+        if (Straten.Count == 0)
+        {
+            Straten = (await _serverData.GetStraten()).OrderBy(straat => straat.Naam).ToList();
+        }
         
-        var instellingen = await _serverData.GetInstellingen();
-        var basisStraatInstelling = instellingen.FirstOrDefault(i => i.Key == InstellingenKeys.AanduidingBasisInStraten);
+        if (Instellingen.Count == 0)
+        {
+            Instellingen = await _serverData.GetInstellingen();
+        }
+        
+        var basisStraatInstelling = Instellingen.FirstOrDefault(i => i.Key == InstellingenKeys.AanduidingBasisInStraten);
         
         if (basisStraatInstelling != null && int.TryParse(basisStraatInstelling.Value, out var straatId))
         {
@@ -121,7 +140,12 @@
             return;
         }
 
-        _leden = (await _serverData.GetLeden()).OrderBy(lid => lid.Achternaam).ThenBy(lid => lid.Voornaam).ToList();
+        Leden ??= new List<LidDto>();
+
+        if (Leden.Count == 0)
+        {
+            Leden = (await _serverData.GetLeden()).OrderBy(lid => lid.Achternaam).ThenBy(lid => lid.Voornaam).ToList();
+        }
     }
 
     private void OnZelfAfhalenChanged(bool value)
@@ -129,7 +153,7 @@
         ZelfAfhalen = value;
         if (value && _basisStraatId.HasValue)
         {
-            Item.Straat = _straten.SingleOrDefault(x => x.Id == _basisStraatId.Value);
+            Item.Straat = Straten.SingleOrDefault(x => x.Id == _basisStraatId.Value);
             Item.Nummer = "";
             Item.Bus = "";
         }

@@ -3,8 +3,9 @@
 @using SintLeoPannenkoeken.Blazor.Client.Auth
 @using SintLeoPannenkoeken.Blazor.Client.Server.Contracts
 @using MudBlazor
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
 @typeparam TDto
-@implements IDisposable
 
 <PageTitle>@Title</PageTitle>
 
@@ -43,7 +44,7 @@
     }
 
     <MudDataGrid T="@TDto"
-                 Items="@_data"
+                 Items="@Data"
                  SortMode="SortMode"
                  Filterable="true"
                  MultiSelection="false"
@@ -124,9 +125,6 @@
 
 @code {
     private bool _loadingData = false;
-    private IList<TDto> _data = new List<TDto>();
-    private PersistingComponentStateSubscription _persistingSubscription;
-
     private IEnumerable<ScoutsjaarDto> _scoutsjaren = new List<ScoutsjaarDto>();
     private int _selectedScoutsjaarBegin;
     private string _searchString = "";
@@ -137,11 +135,11 @@
     private MudDataGrid<TDto> _grid = default!;
     private bool _isScoutsjaarGearchiveerd = false;
 
-    [Inject]
-    private IServerData _serverData { get; set; } = default!;
+    [PersistentState]
+    public IList<TDto> Data { get; set; }
 
     [Inject]
-    private PersistentComponentState ApplicationState { get; set; } = default!;
+    private IServerData _serverData { get; set; } = default!;
 
     [Parameter]
     public string Title { get; set; } = "";
@@ -257,39 +255,25 @@
             _isScoutsjaarGearchiveerd = selectedScoutsjaar.Status == ScoutsjaarStatusDto.Gearchiveerd;
         }
 
-        _data = await GetData();
+        Data ??= new List<TDto>();
+
+        if (Data.Count == 0)
+        {
+            Data = await DataProvider(ServerData);
+        }
+        
         _loadingData = false;
-        _persistingSubscription = ApplicationState.RegisterOnPersisting(PersistData);
     }
 
     private async Task<IList<TDto>> GetData()
     {
-        try
-        {
-            IList<TDto>? result = new List<TDto>();
-            if (!ApplicationState.TryTakeFromJson<IList<TDto>>(nameof(_data), out var restoredServerData))
-            {
-                result = await DataProvider(ServerData);
-            }
-            else
-            {
-                result = restoredServerData;
-            }
+        Data ??= new List<TDto>();
 
-            return result ?? new List<TDto>();
-        }
-        catch (Exception e)
+        if (Data.Count == 0)
         {
-            await ClientLogger.LogErrorAsync("MasterDetailPage", e.Message, e);
-            Snackbar.Add($"Er is een fout gebeurd: {e.Message}", Severity.Error);
-            return new List<TDto>();
+            Data = await DataProvider(ServerData);
         }
-    }
-
-    private Task PersistData()
-    {
-        ApplicationState.PersistAsJson(nameof(_data), _data);
-        return Task.CompletedTask;
+        return Data;
     }
 
     async Task Create()
@@ -343,7 +327,7 @@
             {
                 await OnDelete.InvokeAsync(dto);
                 Snackbar.Add("De gegevens werden succesvol verwijderd.", Severity.Success);
-                _data.Remove(dto);
+                Data.Remove(dto);
             }
             catch (Exception e)
             {
@@ -382,9 +366,9 @@
 
     public void AddItem(TDto item)
     {
-        var dataList = _data.ToList();
+        var dataList = Data.ToList();
         dataList.Add(item);
-        _data = dataList;
+        Data = dataList;
     }
 
     private Func<TDto, bool> QuickFilter => x =>
@@ -400,6 +384,4 @@
 
         return false;
     };
-
-    void IDisposable.Dispose() => _persistingSubscription.Dispose();
 }
