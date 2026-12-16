@@ -24,12 +24,12 @@
     {
         <MudExpansionPanels>
             <MudExpansionPanel Text="@NewItemTitle" Expanded="@NewItemExpanded">
-                <MudForm @bind-IsValid="_isFormValid" @ref="_form">
+                <MudForm @key="_formKey" @bind-IsValid="_isFormValid" @ref="_form">
                     <MudGrid Style="max-width: 95vw;">
                         @NewItemFormElements
                         <MudItem xs="12">
                             <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_isFormValid)" OnClick="@Create" Class="me-1 px-3">Opslaan</MudButton>
-                            <MudButton Variant="Variant.Filled" OnClick="@OnCancel" Class="mx-1 px-3">Annuleren</MudButton>
+                            <MudButton Variant="Variant.Filled" OnClick="@ResetForm" Class="mx-1 px-3">Annuleren</MudButton>
                         </MudItem>
                     </MudGrid>
                 </MudForm>
@@ -133,6 +133,7 @@
 
     private bool _isFormValid;
     private MudForm _form = default!;
+    private Guid _formKey = Guid.NewGuid();
     private MudDataGrid<TDto> _grid = default!;
     private bool _isScoutsjaarGearchiveerd = false;
 
@@ -295,12 +296,15 @@
     {
         try
         {
-            await _form.Validate();
+            await _form.ValidateAsync();
             if (_form.IsValid)
             {
                 var result = await OnCreate();
                 AddItem(result);
                 await OnCancel.InvokeAsync();
+                _formKey = Guid.NewGuid();
+                _isFormValid = true;
+                StateHasChanged();
             }
         }
         catch (Exception e)
@@ -308,6 +312,14 @@
             await ClientLogger.LogErrorAsync("MasterDetailPage", e.Message, e);
             Snackbar.Add($"Er is een fout gebeurd: {e.Message}", Severity.Error);
         }
+    }
+
+    async Task ResetForm()
+    {
+        await OnCancel.InvokeAsync();
+        _formKey = Guid.NewGuid();
+        _isFormValid = true;
+        StateHasChanged();
     }
 
     async Task Delete(TDto dto)
