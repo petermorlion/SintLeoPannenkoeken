@@ -1,0 +1,113 @@
+@page "/beheer/ledenimport"
+@using SintLeoPannenkoeken.Blazor.Client.Server
+@using Microsoft.AspNetCore.Components.Forms
+@using MudBlazor
+
+<PageTitle>Leden Importeren</PageTitle>
+
+<h1>Leden Importeren</h1>
+
+<MudAlert Severity="Severity.Info" Class="mb-4">
+    Maak een CSV bestand met volgende kolommen:
+    <ul>
+        <li>Voornaam</li>
+        <li>Achternaam</li>
+        <li>Functie</li>
+    </ul>
+    <p>
+        De eerste rij van het bestand wordt genegeerd.
+    </p>
+    <p>
+        De functie kolom moet zowel de tak als de functie bevatten, in de vorm "ZSXX_TAK_FUNCTIE".
+        Bijvoorbeeld: "ZS12_ZEEWOLF_LEIDING". De tak mag ook afgekort worden, bijvoorbeeld "ZS12_ZW_LEIDING".
+        Na het importeren krijg je een lijst van lijnen die niet geimporteerd konden worden.
+    </p>
+</MudAlert>
+
+<MudStack Spacing="4">
+    <MudFileUpload T="IBrowserFile" 
+                   @bind-Files="_file"
+                   Accept=".csv"
+                   MaximumFileCount="1" />
+    
+    <MudButton Variant="Variant.Filled" 
+               Color="Color.Primary" 
+               OnClick="HandleImport"
+               Disabled="_isLoading || _file == null">
+        @if (_isLoading)
+        {
+            <MudProgressCircular Size="Size.Small" Color="Color.Inherit" Class="me-2" />
+            <span>Importeren</span>
+            <span>.</span>
+            <span>.</span>
+            <span>.</span>
+        }
+        else
+        {
+            <span>Importeren</span>
+        }
+    </MudButton>
+</MudStack>
+
+@if (_results != null && _results.Count > 0)
+{
+    <MudStack Spacing="2" Class="mt-4">
+        @foreach (var result in _results)
+        {
+            <MudAlert Severity="@GetSeverity(result)">@result</MudAlert>
+        }
+    </MudStack>
+}
+
+@code {
+    private IBrowserFile? _file = null;
+    private IList<string>? _results = null;
+    private bool _isLoading = false;
+
+    [Inject]
+    private IServerData ServerData { get; set; } = default!;
+
+    private async Task HandleImport()
+    {
+        if (_file == null)
+        {
+            _results = new List<string> { "Selecteer eerst een CSV bestand." };
+            StateHasChanged();
+            return;
+        }
+
+        _isLoading = true;
+        _results = null;
+        StateHasChanged();
+
+        try
+        {
+            using (var stream = _file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
+            {
+                _results = await ServerData.ImportLeden(stream, _file.Name);
+            }
+        }
+        catch (Exception ex)
+        {
+            _results = new List<string> { $"Fout bij importeren: {ex.Message}" };
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private Severity GetSeverity(string result)
+    {
+        if (result.StartsWith("Er werden"))
+        {
+            return Severity.Success;
+        }
+        else if (result.StartsWith("Fout"))
+        {
+            return Severity.Error;
+        }
+        return Severity.Info;
+    }
+}

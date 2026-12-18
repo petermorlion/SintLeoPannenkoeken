@@ -11,6 +11,7 @@
         public const string IngegevenTotalen = "rapporten/ingavetotalen";
         public const string Gebruikers = "beheer/gebruikers";
         public const string Leden = "beheer/leden";
+        public const string LedenImport = "beheer/ledenimport";
         public const string Scoutsjaren = "beheer/scoutsjaren";
         public const string Straten = "beheer/straten";
         public const string Instellingen = "beheer/instellingen";

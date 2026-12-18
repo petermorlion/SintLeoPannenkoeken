@@ -78,5 +78,7 @@ namespace SintLeoPannenkoeken.Blazor.Client.Server
 
         Task<IList<InstellingDto>> GetInstellingen();
         Task UpdateInstelling(InstellingDto instelling);
+
+        Task<IList<string>> ImportLeden(Stream fileStream, string fileName);
     }
 }

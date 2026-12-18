@@ -8,6 +8,7 @@ using SintLeoPannenkoeken.Blazor.External.Geocoding;
 using SintLeoPannenkoeken.Blazor.External.RouteXL;
 using SintLeoPannenkoeken.Blazor.External.SintLeoWebsite;
 using SintLeoPannenkoeken.Blazor.Models;
+using System.Globalization;
 
 namespace SintLeoPannenkoeken.Blazor.Data
 {
@@ -1446,6 +1447,92 @@ namespace SintLeoPannenkoeken.Blazor.Data
 
                 await dbContext.SaveChangesAsync();
             }
+        }
+
+        public async Task<IList<string>> ImportLeden(Stream fileStream, string fileName)
+        {
+            var results = new List<string>();
+            var lineCounter = 1;
+            var importedCount = 0;
+
+            using (var dbContext = _dbContextFactory.CreateDbContext())
+            {
+                var leden = await dbContext.Leden.ToListAsync();
+                var takken = await dbContext.Takken.ToListAsync();
+
+                using (var streamReader = new StreamReader(fileStream))
+                {
+                    string? line;
+                    while ((line = await streamReader.ReadLineAsync()) is not null)
+                    {
+                        try
+                        {
+                            if (lineCounter == 1)
+                            {
+                                continue;
+                            }
+
+                            var parts = line.Split(line.Contains(";") ? ';' : ',');
+                            var voornaam = ToTitleCase(parts[0]);
+                            var achternaam = ToTitleCase(parts[1]);
+                            var functies = parts[2];
+
+                            var functiesParts = functies.Split('_');
+                            var takNaam = ToTitleCase(functiesParts[1]);
+                            var takAfkorting = Tak.GetAfkorting(takNaam);
+                            var functie = "";
+                            if (functiesParts.Length > 2)
+                            {
+                                functie = ToTitleCase(functiesParts[2]);
+                            }
+
+                            var tak = takken.SingleOrDefault(t => t.Afkorting == takAfkorting);
+                            if (tak == null)
+                            {
+                                results.Add($"Fout op lijn {lineCounter}: Onbekende tak ({takNaam}).");
+                                continue;
+                            }
+
+                            var lid = leden.SingleOrDefault(l => l.Voornaam == voornaam && l.Achternaam == achternaam);
+                            if (lid == null)
+                            {
+                                lid = new Lid(voornaam, achternaam);
+                                dbContext.Leden.Add(lid);
+                            }
+
+                            lid.Functie = functie;
+                            lid.TakId = tak.Id;
+
+                            importedCount++;
+                        }
+                        catch (Exception e)
+                        {
+                            results.Add($"Fout op lijn {lineCounter}: {e.Message}");
+                        }
+                        finally
+                        {
+                            lineCounter++;
+                        }
+                    }
+                }
+
+                await dbContext.SaveChangesAsync();
+            }
+
+            results.Insert(0, $"Er werden {importedCount} leden geïmporteerd.");
+
+            return results;
+        }
+
+        private static string ToTitleCase(string input)
+        {
+            if (string.IsNullOrEmpty(input))
+            {
+                return input;
+            }
+            
+            var textInfo = CultureInfo.CurrentCulture.TextInfo;
+            return textInfo.ToTitleCase(input.ToLower());
         }
 
         private async Task<int> GetRouteXlMaxStopsSetting()

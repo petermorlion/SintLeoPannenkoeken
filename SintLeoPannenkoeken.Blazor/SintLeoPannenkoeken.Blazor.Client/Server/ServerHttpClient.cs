@@ -354,5 +354,36 @@ namespace SintLeoPannenkoeken.Blazor.Client.Server
         {
             await Update(instelling, "/api/instellingen", Roles.RolesForInstellingen);
         }
+
+        public async Task<IList<string>> ImportLeden(Stream fileStream, string fileName)
+        {
+            if (!await IsUserAuthorized(Roles.RolesForLeden))
+            {
+                throw new UnauthorizedException();
+            }
+
+            using (var content = new MultipartFormDataContent())
+            {
+                using (var memoryStream = new MemoryStream())
+                {
+                    await fileStream.CopyToAsync(memoryStream);
+                    memoryStream.Position = 0;
+                    var streamContent = new StreamContent(memoryStream);
+                    streamContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+                    content.Add(streamContent, "file", fileName);
+                }
+
+                var result = await _httpClient.PostAsync("/api/leden/import", content);
+                if (result.IsSuccessStatusCode)
+                {
+                    return (await result.Content.ReadFromJsonAsync<IList<string>>()) ?? new List<string>();
+                }
+                else
+                {
+                    var error = await result.Content.ReadAsStringAsync();
+                    throw new ApplicationException(error);
+                }
+            }
+        }
     }
 }

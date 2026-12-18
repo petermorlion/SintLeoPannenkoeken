@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SintLeoPannenkoeken.Blazor.Client.Auth;
 using SintLeoPannenkoeken.Blazor.Client.Server;
 using SintLeoPannenkoeken.Blazor.Client.Server.Contracts;
+using Microsoft.AspNetCore.Components.Forms;
 
 namespace SintLeoPannenkoeken.Blazor.Controllers
 {
@@ -39,6 +40,16 @@ namespace SintLeoPannenkoeken.Blazor.Controllers
         {
             await _serverData.UpdateLid(lidDto);
             return Ok();
+        }
+
+        [HttpPost("import")]
+        public async Task<IActionResult> ImportLeden(IFormFile file)
+        {
+            using (var stream = file.OpenReadStream())
+            {
+                var results = await _serverData.ImportLeden(stream, file.FileName);
+                return Ok(results);
+            }
         }
     }
 }
