@@ -464,7 +464,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 bestelling.StraatId = bestellingDto.StraatId;
                 bestelling.Nummer = bestellingDto.Nummer ?? "";
                 bestelling.Bus = bestellingDto.Bus ?? "";
-                bestelling.IngaveDatum = DateTime.Now;
+                bestelling.IngaveDatum = DateTime.UtcNow;
                 bestelling.ScoutsjaarId = bestellingDto.ScoutsjaarId;
 
                 var lastBestelling = await dbContext.Bestellingen
@@ -1274,7 +1274,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 }
 
                 var bestellingenByDate = bestellingen
-                    .GroupBy(x => x.IngaveDatum)
+                    .GroupBy(x => x.IngaveDatum.ToLocalTime().Date)
                     .OrderBy(x => x.Key);
 
                 var oplopendTotaal = 0;
@@ -1289,7 +1289,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 {
                     var ingaveTotalenRowViewModel = new IngaveTotalenRowDto
                     {
-                        IngaveDatum = bestellingenOnDate.Key.Date,
+                        IngaveDatum = bestellingenOnDate.Key,
                         AantalPerTak = new Dictionary<string, int>()
                     };
 
@@ -1408,7 +1408,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                             TakId = takId,
                             Nummer = hangendeBestelling.Nummer ?? "",
                             Bus = hangendeBestelling.Bus ?? "",
-                            IngaveDatum = hangendeBestelling.DatumAangemaakt ?? DateTime.Now,
+                            IngaveDatum = hangendeBestelling.DatumAangemaakt ?? DateTime.UtcNow,
                             ScoutsjaarId = hangendeBestelling.ScoutsjaarId
                         };
 

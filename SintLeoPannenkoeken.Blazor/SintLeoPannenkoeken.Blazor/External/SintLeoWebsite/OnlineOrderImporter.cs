@@ -219,7 +219,7 @@ namespace SintLeoPannenkoeken.Blazor.External.SintLeoWebsite
                 TakId = takId,
                 Nummer = onlineBestelling.Nummer ?? "",
                 Bus = onlineBestelling.Bus ?? "",
-                IngaveDatum = onlineBestelling.DatumAangemaakt ?? DateTime.Now,
+                IngaveDatum = onlineBestelling.DatumAangemaakt ?? DateTime.UtcNow,
                 ScoutsjaarId = scoutsjaarId
             };
 
