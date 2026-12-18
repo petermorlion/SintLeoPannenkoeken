@@ -6,6 +6,8 @@
 <MasterDetailPage TDto="LidDto"
                   AuthorizedRoles="@($"{Roles.RolesForLeden}")"
                   Title="Leden"
+                  EntityType="Leden"
+                  ExcelColumns="@_excelColumns"
                   DataProvider="@_dataProvider" 
                   CanEdit="true"
                   OnCreate="@OnCreate"
@@ -47,6 +49,14 @@
 @code {
     private Func<IServerData, Task<IList<LidDto>>> _dataProvider => async (serverData) => await serverData.GetLeden();
     private IList<TakDto> _takken = new List<TakDto>();
+    private List<ExcelColumnDefinition> _excelColumns = new()
+    {
+        new() { PropertyPath = "Id", DisplayName = "ID", Width = 8 },
+        new() { PropertyPath = "Achternaam", DisplayName = "Achternaam", Width = 20 },
+        new() { PropertyPath = "Voornaam", DisplayName = "Voornaam", Width = 15 },
+        new() { PropertyPath = "TakNaam", DisplayName = "Tak", Width = 15 },
+        new() { PropertyPath = "Functie", DisplayName = "Functie", Width = 25 },
+    };
 
     private string _newLidAchternaam = "";
     private string _newLidVoornaam = "";

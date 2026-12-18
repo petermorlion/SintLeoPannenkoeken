@@ -8,6 +8,8 @@
 <MasterDetailPage TDto="BestellingDto"
                   AuthorizedRoles="@($"{Roles.RolesForBestellingen}")"
                   Title="Bestellingen"
+                  EntityType="Bestellingen"
+                  ExcelColumns="@_excelColumns"
                   DataProvider="@GetBestellingen"
                   OnUpdate="@OnUpdate"
                   OnCancel="@OnCancel"
@@ -79,6 +81,21 @@
 @code {
     private ScoutsjaarDto? _scoutsjaar = default!;
     private IList<BestellingDto> _bestellingen = new List<BestellingDto>();
+    private List<ExcelColumnDefinition> _excelColumns = new()
+    {
+        new() { PropertyPath = "BestellingNummer", DisplayName = "Nr", Width = 8 },
+        new() { PropertyPath = "Naam", DisplayName = "Koper", Width = 25 },
+        new() { PropertyPath = "Telefoon", DisplayName = "Telefoon", Width = 15 },
+        new() { PropertyPath = "StraatNaam", DisplayName = "Straat", Width = 20 },
+        new() { PropertyPath = "Nummer", DisplayName = "Nummer", Width = 8 },
+        new() { PropertyPath = "Bus", DisplayName = "Bus", Width = 8 },
+        new() { PropertyPath = "AantalPakken", DisplayName = "Aantal pakken", Width = 12 },
+        new() { PropertyPath = "Betaald", DisplayName = "Betaald", Width = 10 },
+        new() { PropertyPath = "Geleverd", DisplayName = "Geleverd", Width = 10 },
+        new() { PropertyPath = "Opmerkingen", DisplayName = "Opmerkingen", Width = 30 },
+        new() { PropertyPath = "LidNaam", DisplayName = "Lid", Width = 20 },
+        new() { PropertyPath = "TakNaam", DisplayName = "Tak", Width = 15 },
+    };
 
     private async Task<IList<BestellingDto>> GetBestellingen(IServerData serverData)
     {

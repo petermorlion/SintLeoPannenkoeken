@@ -90,6 +90,9 @@ builder.Services.AddScoped<IServerData, ServerDirectClient>();
 builder.Services.AddScoped<UsersService>();
 builder.Services.AddHttpClient<IClientLogger, ClientLogger>();
 builder.Services.AddSharedServices();
+
+// Excel export services
+builder.Services.AddScoped<SintLeoPannenkoeken.Blazor.Services.IExcelExportService, SintLeoPannenkoeken.Blazor.Services.ExcelExportService>();
 builder.Services.Configure<RouteXLOptions>(builder.Configuration.GetSection(RouteXLOptions.SectionName));
 builder.Services.Configure<SintLeoWebsiteSettings>(builder.Configuration.GetSection("SintLeoWebsite"));
 

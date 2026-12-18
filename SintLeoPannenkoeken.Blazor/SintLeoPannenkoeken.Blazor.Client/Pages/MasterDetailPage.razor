@@ -74,6 +74,17 @@
                                   Class="mt-0 flex-grow-0" Style="width: 500px;"></MudTextField>
                 </div>
             }
+            @if (CanExport && ExcelColumns != null && ExcelColumns.Any())
+            {
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Secondary"
+                           StartIcon="@Icons.Material.Filled.FileDownload"
+                           OnClick="ExportToExcel"
+                           Class="ms-2"
+                           Disabled="@(_loadingData || (Data == null || !Data.Any()))">
+                    Exporteren
+                </MudButton>
+            }
         </ToolBarContent>
         <Columns>
             @Columns
@@ -125,6 +136,7 @@
 
 @code {
     private bool _loadingData = false;
+    private bool _isExporting = false;
     private IEnumerable<ScoutsjaarDto> _scoutsjaren = new List<ScoutsjaarDto>();
     private int _selectedScoutsjaarBegin;
     private string _searchString = "";
@@ -212,6 +224,15 @@
     [Parameter]
     public bool CanSearch { get; set; } = true;
 
+    [Parameter]
+    public bool CanExport { get; set; } = true;
+
+    [Parameter]
+    public string EntityType { get; set; } = "Data";
+
+    [Parameter]
+    public List<ExcelColumnDefinition>? ExcelColumns { get; set; }
+
     [Inject]
     public IServerData ServerData { get; set; } = default!;
 
@@ -229,6 +250,12 @@
 
     [Inject]
     public CurrentScoutsjaarQuerystringParameterProvider CurrentScoutsjaarQuerystringParameterProvider { get; set; } = default!;
+
+    [Inject]
+    public HttpClient HttpClient { get; set; } = default!;
+
+    [Inject]
+    public IJSRuntime JSRuntime { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -369,6 +396,64 @@
         var dataList = Data.ToList();
         dataList.Add(item);
         Data = dataList;
+    }
+
+    /// <summary>
+    /// Exports the current grid data to Excel.
+    /// </summary>
+    private async Task ExportToExcel()
+    {
+        if (_isExporting || Data == null || !Data.Any())
+        {
+            return;
+        }
+
+        try
+        {
+            _isExporting = true;
+            StateHasChanged();
+
+            var filteredData = string.IsNullOrEmpty(_searchString)
+                ? Data.ToList()
+                : Data.Where(QuickFilter).ToList();
+
+            if (!filteredData.Any())
+            {
+                Snackbar.Add("Geen data om te exporteren.", Severity.Info);
+                return;
+            }
+
+            var request = new ExportRequest
+            {
+                Data = filteredData.Cast<object>().ToList(),
+                Columns = ExcelColumns
+            };
+
+            var url = $"{NavigationManager.BaseUri}api/export/excel/{EntityType}";
+            var response = await HttpClient.PostAsJsonAsync(url, request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var fileBytes = await response.Content.ReadAsByteArrayAsync();
+                var fileName = $"{EntityType}_Export_{DateTime.Now:yyyyMMdd_HHmm}.xlsx";
+                await JSRuntime.InvokeVoidAsync("downloadFileFromBytes", fileName, fileBytes);
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                Snackbar.Add($"Export mislukt: {error}", Severity.Error);
+            }
+        }
+        catch (Exception e)
+        {
+            await ClientLogger.LogErrorAsync("MasterDetailPage", e.Message, e);
+            Snackbar.Add($"Fout bij exporteren: {e.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isExporting = false;
+            StateHasChanged();
+        }
     }
 
     private Func<TDto, bool> QuickFilter => x =>

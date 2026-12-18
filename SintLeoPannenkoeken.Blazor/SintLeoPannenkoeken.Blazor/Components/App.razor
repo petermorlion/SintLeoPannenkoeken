@@ -22,6 +22,19 @@
     <!-- Important: Increment the version parameter whenever you update MudBlazor to prevent caching issues -->
     <script src="_content/MudBlazor/MudBlazor.min.js?v=@(_mudBlazorVersion)"></script>
     <script src="_content/Extensions.MudBlazor.StaticInput/NavigationObserver.js"></script>
+    <script>
+        window.downloadFileFromBytes = (filename, bytes) => {
+            const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        };
+    </script>
 </body>
 
 </html>
