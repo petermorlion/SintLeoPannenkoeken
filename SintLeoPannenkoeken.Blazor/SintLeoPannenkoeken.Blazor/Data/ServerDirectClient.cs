@@ -23,7 +23,6 @@ namespace SintLeoPannenkoeken.Blazor.Data
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly HereGeocodingService _hereGeoCodingService;
         private readonly RouteXLService _routeXLService;
-        private readonly SintLeoWebsiteService _sintLeoWebsiteService;
         private readonly OnlineOrderImporter _onlineOrderImporter;
 
         public ServerDirectClient(ILogger<ServerDirectClient> logger,
@@ -31,7 +30,6 @@ namespace SintLeoPannenkoeken.Blazor.Data
             UsersService usersService, IHttpContextAccessor httpContextAccessor,
             HereGeocodingService hereGeoCodingService,
             RouteXLService routeXLService,
-            SintLeoWebsiteService sintLeoWebsiteService,
             OnlineOrderImporter onlineOrderImporter)
         {
             _logger = logger;
@@ -40,7 +38,6 @@ namespace SintLeoPannenkoeken.Blazor.Data
             _httpContextAccessor = httpContextAccessor;
             _hereGeoCodingService = hereGeoCodingService;
             _routeXLService = routeXLService;
-            _sintLeoWebsiteService = sintLeoWebsiteService;
             _onlineOrderImporter = onlineOrderImporter;
         }
 
