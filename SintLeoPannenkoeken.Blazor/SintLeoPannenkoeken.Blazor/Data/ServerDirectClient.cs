@@ -55,6 +55,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 var leden = await dbContext
                 .Leden
+                .AsNoTracking()
                 .Include(lid => lid.Tak)
                 .OrderBy(lid => lid.Achternaam)
                 .ToListAsync();
@@ -79,6 +80,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 var scoutsjaren = await dbContext
                 .Scoutsjaren
+                .AsNoTracking()
                 .OrderByDescending(scoutsjaar => scoutsjaar.Begin)
                 .ToListAsync();
 
@@ -132,6 +134,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 var straten = await dbContext
                 .Straten
+                .AsNoTracking()
                 .Include(straat => straat.Zone)
                 .OrderBy(straat => straat.Naam)
                 .ToListAsync();
@@ -160,12 +163,14 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 var chauffeurs = await dbContext
                     .Bestuurders
+                    .AsNoTracking()
                     .OrderBy(bestuurder => bestuurder.Achternaam)
                     .ToListAsync();
 
-                var scoutsjaarModel = dbContext.Scoutsjaren.Single(sj => sj.Begin == scoutsjaar);
+                var scoutsjaarModel = dbContext.Scoutsjaren.AsNoTracking().Single(sj => sj.Begin == scoutsjaar);
 
                 var bestellingenPerZone = dbContext.Scoutsjaren
+                    .AsNoTracking()
                     .Include(sj => sj.Bestellingen)
                     .ThenInclude(b => b.Straat)
                     .Single(sj => sj.Begin == scoutsjaar)
@@ -174,6 +179,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                     .ToDictionary(group => group.Key, group => group.ToList());
 
                 var zonesPerChauffeur = dbContext.Rondes
+                    .AsNoTracking()
                     .Where(r => r.ScoutsjaarId == scoutsjaarModel.Id)
                     .ToList()
                     .GroupBy(r => r.BestuurderId, r => r.ZoneId)
@@ -213,6 +219,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 var chauffeur = await dbContext
                     .Bestuurders
+                    .AsNoTracking()
                     .SingleOrDefaultAsync(x => x.Id == chauffeurId);
 
                 if (chauffeur == null)
@@ -295,6 +302,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             using (var dbContext = _dbContextFactory.CreateDbContext())
             {
                 var bestellingen = (await dbContext.Scoutsjaren
+                 .AsNoTracking()
                  .Include(scoutsjaar => scoutsjaar.Bestellingen)
                  .ThenInclude(bestelling => bestelling.Straat)
                  .ThenInclude(straat => straat.Zone)
@@ -407,6 +415,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 var takken = await dbContext
                 .Takken
+                .AsNoTracking()
                 .OrderBy(tak => tak.Id)
                 .ToListAsync();
 
@@ -525,6 +534,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             using (var dbContext = _dbContextFactory.CreateDbContext())
             {
                 var scoutsjaar = await dbContext.Scoutsjaren
+                                        .AsNoTracking()
                                         .Include(scoutsjaar => scoutsjaar.StreefCijfers)
                                         .ThenInclude(streefCijfer => streefCijfer.Tak)
                                         .SingleOrDefaultAsync(scoutsjaar => scoutsjaar.Begin == jaar);
@@ -722,6 +732,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 var zones = await dbContext
                 .Zones
+                .AsNoTracking()
                 .OrderBy(x => x.Naam)
                 .ToListAsync();
 
@@ -742,6 +753,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             using (var dbContext = _dbContextFactory.CreateDbContext())
             {
                 var rondes = await dbContext.Scoutsjaren
+                    .AsNoTracking()
                     .Where(sj => sj.Begin == scoutsjaarBegin)
                     .SelectMany(scoutsjaar => scoutsjaar.Rondes)
                     .Include(ronde => ronde.Zone)
@@ -753,6 +765,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 var zoneIds = rondes.Select(ronde => ronde.ZoneId).ToList();
 
                 var bestellingen = await dbContext.Scoutsjaren
+                    .AsNoTracking()
                     .Where(sj => sj.Begin == scoutsjaarBegin)
                     .SelectMany(scoutsjaar => scoutsjaar.Bestellingen)
                     .Include(bestelling => bestelling.Straat)
@@ -844,6 +857,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             using (var dbContext = _dbContextFactory.CreateDbContext())
             {
                 var rondes = await dbContext.Scoutsjaren
+                    .AsNoTracking()
                     .Where(sj => sj.Begin == scoutsjaarBegin)
                     .SelectMany(scoutsjaar => scoutsjaar.Rondes)
                     .Include(ronde => ronde.Zone)
@@ -852,6 +866,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                     .ToListAsync();
 
                 var bestellingen = await dbContext.Scoutsjaren
+                    .AsNoTracking()
                     .Where(sj => sj.Begin == scoutsjaarBegin)
                     .SelectMany(scoutsjaar => scoutsjaar.Bestellingen)
                     .Include(bestelling => bestelling.Straat)
@@ -901,8 +916,9 @@ namespace SintLeoPannenkoeken.Blazor.Data
         {
             using (var dbContext = _dbContextFactory.CreateDbContext())
             {
-                Scoutsjaar? sj = dbContext.Scoutsjaren.SingleOrDefault(s => s.Begin == scoutsjaarBegin);
+                Scoutsjaar? sj = dbContext.Scoutsjaren.AsNoTracking().SingleOrDefault(s => s.Begin == scoutsjaarBegin);
                 var ronde = await dbContext.Rondes
+                    .AsNoTracking()
                     .Include(x => x.Bestuurder)
                     .Include(x => x.Zone)
                     .SingleOrDefaultAsync(x => x.Id == rondeId && x.ScoutsjaarId == sj.Id);
@@ -915,6 +931,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 var zone = ronde.Zone;
 
                 var bestellingen = await dbContext.Bestellingen
+                    .AsNoTracking()
                     .Include(b => b.Straat)
                     .Where(b => b.Straat.ZoneId == ronde.ZoneId && b.ScoutsjaarId == sj.Id)
                     .ToListAsync();
@@ -980,6 +997,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             using (var dbContext = _dbContextFactory.CreateDbContext())
             {
                 var zoneIds = await dbContext.Scoutsjaren
+                    .AsNoTracking()
                     .Where(sj => sj.Begin == scoutsjaarBegin)
                     .SelectMany(scoutsjaar => scoutsjaar.Rondes)
                     .Where(ronde => ronde.BestuurderId == chauffeurId)
@@ -987,6 +1005,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                     .ToListAsync();
 
                 var bestellingen = await dbContext.Scoutsjaren
+                    .AsNoTracking()
                     .Where(sj => sj.Begin == scoutsjaarBegin)
                     .SelectMany(scoutsjaar => scoutsjaar.Bestellingen)
                     .Include(bestelling => bestelling.Straat)
@@ -994,7 +1013,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                     .Where(b => zoneIds.Contains(b.Straat.ZoneId))
                     .ToListAsync();
 
-                var bestuurder = dbContext.Bestuurders.Single(b => b.Id == chauffeurId);
+                var bestuurder = dbContext.Bestuurders.AsNoTracking().Single(b => b.Id == chauffeurId);
 
                 return new ChauffeurRondeDetailsDto
                 {
@@ -1062,21 +1081,21 @@ namespace SintLeoPannenkoeken.Blazor.Data
             }
 
             var optimizedIdSet = new HashSet<int>(optimizedStopIds);
-            
+
             result.Details = RouteXLRoutePlanner.OrderDetails(result.Details, optimizedStopIds);
             result.RouteWaypoints = RouteXLRoutePlanner.BuildRouteWaypoints(result.Details, optimizedStopIds);
-            
+
             // Split details into optimized and non-optimized collections
             var nonOptimizedDetails = routableDetails
                 .Where(detail => !optimizedIdSet.Contains(detail.BestellingId))
                 .ToList();
-            
+
             // Append waypoints for non-optimized details
             var nonOptimizedWaypoints = nonOptimizedDetails
                 .Select(detail => detail.Position!)
                 .ToList();
             ((List<PositionDto>)result.RouteWaypoints).AddRange(nonOptimizedWaypoints);
-            
+
             // Populate separate collections
             result.OptimizedDetails = result.Details
                 .Where(d => optimizedIdSet.Contains(d.BestellingId))
@@ -1128,6 +1147,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 Scoutsjaar? sj = dbContext
                 .Scoutsjaren
+                .AsNoTracking()
                 .Include(x => x.StreefCijfers)
                 .ThenInclude(x => x.Tak)
                 .SingleOrDefault(s => s.Begin == scoutsjaarBegin);
@@ -1138,6 +1158,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 }
 
                 var bestellingen = dbContext.Scoutsjaren
+                    .AsNoTracking()
                     .Include(scoutsjaar => scoutsjaar.Bestellingen)
                     .ThenInclude(bestelling => bestelling.Tak)
                     .SingleOrDefault(scoutsjaar => scoutsjaar.Id == sj.Id)
@@ -1154,7 +1175,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                     .ToDictionary(x => x.Key.Id, x => x.Sum(y => y.AantalPakken));
 
                 var streefcijfersPerTak = sj.StreefCijfers.ToDictionary(x => x.Tak.Id, x => x.Aantal);
-                var takken = dbContext.Takken.Include(x => x.Leden).ToList();
+                var takken = dbContext.Takken.AsNoTracking().Include(x => x.Leden).ToList();
 
                 var result = new VerkoopPerTakDto
                 {
@@ -1181,6 +1202,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 Scoutsjaar? sj = dbContext
                     .Scoutsjaren
+                    .AsNoTracking()
                     .Include(x => x.StreefCijfers)
                     .ThenInclude(x => x.Tak)
                     .SingleOrDefault(s => s.Begin == scoutsjaarBegin);
@@ -1194,6 +1216,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 }
 
                 var bestellingen = dbContext.Scoutsjaren
+                    .AsNoTracking()
                     .Include(scoutsjaar => scoutsjaar.Bestellingen)
                     .ThenInclude(bestelling => bestelling.Lid)
                     .ThenInclude(lid => lid.Tak)
@@ -1230,11 +1253,13 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 Scoutsjaar? sj = await dbContext
                 .Scoutsjaren
+                .AsNoTracking()
                 .Include(x => x.StreefCijfers)
                 .ThenInclude(x => x.Tak)
                 .SingleOrDefaultAsync(s => s.Begin == scoutsjaarBegin);
 
                 var bestellingen = (await dbContext.Scoutsjaren
+                    .AsNoTracking()
                     .Include(scoutsjaar => scoutsjaar.Bestellingen)
                     .ThenInclude(bestelling => bestelling.Tak)
                     .SingleOrDefaultAsync(scoutsjaar => scoutsjaar.Id == sj.Id))
@@ -1254,7 +1279,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
 
                 var result = new IngaveTotalenDto
                 {
-                    Takken = await dbContext.Takken.OrderBy(x => x.Afkorting).ToDictionaryAsync(x => x.Afkorting, x => x.Naam),
+                    Takken = await dbContext.Takken.AsNoTracking().OrderBy(x => x.Afkorting).ToDictionaryAsync(x => x.Afkorting, x => x.Naam),
                     IngaveTotalen = new List<IngaveTotalenRowDto>()
                 };
 
@@ -1294,11 +1319,13 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 Scoutsjaar? sj = await dbContext
                 .Scoutsjaren
+                .AsNoTracking()
                 .Include(x => x.StreefCijfers)
                 .ThenInclude(x => x.Tak)
                 .SingleOrDefaultAsync(s => s.Begin == scoutsjaarBegin);
 
                 var bestellingen = (await dbContext.Scoutsjaren
+                    .AsNoTracking()
                     .Include(scoutsjaar => scoutsjaar.Bestellingen)
                     .ThenInclude(bestelling => bestelling.Straat)
                     .SingleOrDefaultAsync(scoutsjaar => scoutsjaar.Id == sj.Id))
@@ -1340,13 +1367,13 @@ namespace SintLeoPannenkoeken.Blazor.Data
                         // Get the hangende bestelling
                         var hangendeBestelling = await dbContext.HangendeBestellingen
                             .SingleOrDefaultAsync(h => h.Id == hangendeBestellingId);
-                        
+
                         if (hangendeBestelling == null)
                         {
                             _logger.LogWarning("HangendeBestelling with ID {Id} not found", hangendeBestellingId);
                             throw new InvalidOperationException("HangendeBestelling not found");
                         }
-                        
+
                         // Get the lid to get the TakId
                         var lid = await dbContext.Leden.Include(l => l.Tak).SingleOrDefaultAsync(l => l.Id == lidId);
                         if (lid == null)
@@ -1354,16 +1381,16 @@ namespace SintLeoPannenkoeken.Blazor.Data
                             _logger.LogWarning("Lid with ID {Id} not found", lidId);
                             throw new InvalidOperationException("Lid not found");
                         }
-                        
+
                         int takId = lid.TakId;
-                        
+
                         // Get the next BestellingNummer for this scoutsjaar
                         var lastBestelling = await dbContext.Bestellingen
                             .Where(b => b.ScoutsjaarId == hangendeBestelling.ScoutsjaarId)
                             .OrderByDescending(b => b.BestellingNummer)
                             .FirstOrDefaultAsync();
                         var nextBestellingNummer = lastBestelling != null ? lastBestelling.BestellingNummer + 1 : 1;
-                        
+
                         // Create and save the new bestelling
                         var bestelling = new Bestelling(hangendeBestelling.Naam, hangendeBestelling.AantalPakken)
                         {
@@ -1381,16 +1408,16 @@ namespace SintLeoPannenkoeken.Blazor.Data
                             IngaveDatum = hangendeBestelling.DatumAangemaakt ?? DateTime.Now,
                             ScoutsjaarId = hangendeBestelling.ScoutsjaarId
                         };
-                        
+
                         dbContext.Bestellingen.Add(bestelling);
-                        
+
                         // Mark the hangende bestelling as processed (or delete it)
                         // We'll delete it since the user wants it to disappear
                         dbContext.HangendeBestellingen.Remove(hangendeBestelling);
-                        
+
                         await dbContext.SaveChangesAsync();
                         await transaction.CommitAsync();
-                        
+
                         _logger.LogInformation("Saved hangende bestelling: HangendeBestellingId={HangendeBestellingId}, Naam={Naam}, StraatId={StraatId}, LidId={LidId}",
                             hangendeBestellingId, hangendeBestelling.Naam, straatId, lidId);
                     }
@@ -1410,6 +1437,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 var instellingen = await dbContext
                 .Instellingen
+                .AsNoTracking()
                 .OrderBy(x => x.Key)
                 .ToListAsync();
 
@@ -1530,7 +1558,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
             {
                 return input;
             }
-            
+
             var textInfo = CultureInfo.CurrentCulture.TextInfo;
             return textInfo.ToTitleCase(input.ToLower());
         }
@@ -1540,13 +1568,14 @@ namespace SintLeoPannenkoeken.Blazor.Data
             using (var dbContext = _dbContextFactory.CreateDbContext())
             {
                 var instelling = await dbContext.Instellingen
+                    .AsNoTracking()
                     .FirstOrDefaultAsync(i => i.Key == InstellingenKeys.RouteXL_MaxStops);
-                
+
                 if (instelling != null && int.TryParse(instelling.Value, out int maxStops))
                 {
                     return maxStops;
                 }
-                
+
                 // Default to 10 if not set, matching the previous hard-coded value
                 return 10;
             }
