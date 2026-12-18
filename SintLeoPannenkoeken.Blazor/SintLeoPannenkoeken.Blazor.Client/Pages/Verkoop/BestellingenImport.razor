@@ -195,23 +195,8 @@
         try
         {
             _hangendeBestellingen = await ServerData.GetHangendeBestellingen(_selectedScoutsjaarBegin);
-
-            // Sync ProposedStraatId/ProposedLidId to ProposedStraat/ProposedLid for the UI
-            // This ensures pre-selection happens before first render
-            if (_hangendeBestellingen != null)
-            {
-                foreach (var bestelling in _hangendeBestellingen)
-                {
-                    if (bestelling.ProposedStraatId.HasValue)
-                    {
-                        bestelling.ProposedStraat = _straten.FirstOrDefault(s => s.Id == bestelling.ProposedStraatId.Value);
-                    }
-                    if (bestelling.ProposedLidId.HasValue)
-                    {
-                        bestelling.ProposedLid = _leden.FirstOrDefault(l => l.Id == bestelling.ProposedLidId.Value);
-                    }
-                }
-            }
+            
+            SyncProposedDataForUI();
         }
         catch (Exception e)
         {
@@ -264,14 +249,14 @@
         try
         {
             await ServerData.SaveHangendeBestelling(bestelling.Id, bestelling.ProposedStraatId.Value, bestelling.ProposedLidId.Value, _selectedScoutsjaarBegin);
-            
+
             // Trigger animation by setting the removing ID
             _removingBestellingId = bestelling.Id;
             StateHasChanged();
-            
+
             // Wait for animation to complete (300ms) then remove the card
             await Task.Delay(300);
-            
+
             // Remove from the list
             if (_hangendeBestellingen != null)
             {
@@ -302,6 +287,8 @@
             _importData = await ServerData.ImportOnlineBestellingen(_selectedScoutsjaarBegin);
             // Reload hangende bestellingen after import
             _hangendeBestellingen = await ServerData.GetHangendeBestellingen(_selectedScoutsjaarBegin);
+
+            SyncProposedDataForUI();
         }
         catch (Exception e)
         {
@@ -311,6 +298,28 @@
         {
             _isLoading = false;
             StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Sync ProposedStraatId/ProposedLidId to ProposedStraat/ProposedLid for the UI.
+    /// This ensures pre-selection happens before first render.
+    /// </summary>
+    private void SyncProposedDataForUI()
+    {
+        if (_hangendeBestellingen != null)
+        {
+            foreach (var bestelling in _hangendeBestellingen)
+            {
+                if (bestelling.ProposedStraatId.HasValue)
+                {
+                    bestelling.ProposedStraat = _straten.FirstOrDefault(s => s.Id == bestelling.ProposedStraatId.Value);
+                }
+                if (bestelling.ProposedLidId.HasValue)
+                {
+                    bestelling.ProposedLid = _leden.FirstOrDefault(l => l.Id == bestelling.ProposedLidId.Value);
+                }
+            }
         }
     }
 }
