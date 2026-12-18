@@ -1171,8 +1171,8 @@ namespace SintLeoPannenkoeken.Blazor.Data
                 }
 
                 var verkoopPerTak = bestellingen
-                    .GroupBy(x => x.Tak)
-                    .ToDictionary(x => x.Key.Id, x => x.Sum(y => y.AantalPakken));
+                    .GroupBy(x => x.TakId)
+                    .ToDictionary(x => x.Key, x => x.Sum(y => y.AantalPakken));
 
                 var streefcijfersPerTak = sj.StreefCijfers.ToDictionary(x => x.Tak.Id, x => x.Aantal);
                 var takken = dbContext.Takken.AsNoTracking().Include(x => x.Leden).ToList();
