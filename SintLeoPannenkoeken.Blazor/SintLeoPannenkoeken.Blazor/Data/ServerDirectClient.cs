@@ -320,6 +320,7 @@ namespace SintLeoPannenkoeken.Blazor.Data
                     {
                         Id = bestelling.Id,
                         BestellingNummer = bestelling.BestellingNummer,
+                        OnlineBestellingId = bestelling.OnlineBestellingId,
                         Naam = bestelling.Naam,
                         AantalPakken = bestelling.AantalPakken,
                         Telefoon = bestelling.Telefoon,
