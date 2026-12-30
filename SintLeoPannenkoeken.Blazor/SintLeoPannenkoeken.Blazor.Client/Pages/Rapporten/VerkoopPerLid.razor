@@ -1,11 +1,6 @@
 ﻿@page "/rapporten/verkoopperlid"
-@using Newtonsoft.Json
-@using Newtonsoft.Json.Serialization
 @using SintLeoPannenkoeken.Blazor.Client.Auth
-@using SintLeoPannenkoeken.Blazor.Client.Components
 @using SintLeoPannenkoeken.Blazor.Client.Server
-@using SintLeoPannenkoeken.Blazor.Client.Server.Contracts
-@using System.Linq;
 @using SintLeoPannenkoeken.Blazor.Client.Server.Contracts.Rapporten
 
 <MasterDetailPage TDto="LidVerkoopDto"
@@ -14,7 +9,8 @@
                   DataProvider="@GetDetails"
                   CanEdit="false"
                   CanAdd="false"
-                  CanDelete="false">
+                  CanDelete="false"
+                  IsForScoutsjaar="true">
 
 
     <Columns>
