@@ -1226,9 +1226,11 @@ namespace SintLeoPannenkoeken.Blazor.Data
                     ?.Where(b => b.DeletedOn == null)
                     ?.ToList();
 
+                var leden = await dbContext.Leden.ToDictionaryAsync(x => x.Id, x => x);
+
                 var verkoopPerLid = bestellingen
-                    .GroupBy(x => x.Lid)
-                    .ToDictionary(x => x.Key, x => x.Sum(y => y.AantalPakken));
+                    .GroupBy(x => x.LidId)
+                    .ToDictionary(x => leden[x.Key], x => x.Sum(y => y.AantalPakken));
 
                 var result = new VerkoopPerLidDto
                 {
